@@ -1,459 +1,1493 @@
 package com.wrmndfzzy.atomize;
 
 import android.Manifest;
-import android.app.Activity;
-import android.app.Dialog;
-import android.content.ContentUris;
-import android.content.Context;
+import android.annotation.SuppressLint;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
-import android.os.AsyncTask;
-import android.os.Environment;
-import android.preference.PreferenceManager;
-import android.provider.DocumentsContract;
-import android.provider.MediaStore;
-import android.support.annotation.NonNull;
-import android.support.v4.app.ActivityCompat;
-import android.support.v4.content.ContextCompat;
-import android.support.v7.app.AppCompatActivity;
+import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
+import android.provider.Settings;
+import android.transition.AutoTransition;
+import android.transition.TransitionManager;
+import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
-import android.view.Window;
-import android.webkit.MimeTypeMap;
+import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Button;
-import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.ProgressBar;
-import android.widget.Switch;
 import android.widget.TextView;
-import android.support.design.widget.Snackbar;
 
-import java.io.File;
-import java.io.IOException;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
-import com.wrmndfzzy.pngquant.LibPngQuant;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.slider.Slider;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.wrmndfzzy.atomize.engine.CompressionConfig;
+import com.wrmndfzzy.atomize.engine.CompressionSession;
+import com.wrmndfzzy.atomize.engine.NativePngQuant;
+import com.wrmndfzzy.atomize.engine.PngFormatUtils;
+import com.wrmndfzzy.atomize.locale.AppLocaleHelper;
+import com.wrmndfzzy.atomize.locale.BaseLocalizedActivity;
+import com.wrmndfzzy.atomize.model.PngTaskItem;
+import com.wrmndfzzy.atomize.storage.PngStorageManager;
+import com.wrmndfzzy.atomize.ui.CheckerboardDrawable;
+import com.wrmndfzzy.atomize.ui.CompareImageView;
+import com.wrmndfzzy.atomize.ui.OpticalViewfinderOverlay;
+import com.wrmndfzzy.atomize.ui.PaletteSwatchBarView;
+import com.wrmndfzzy.atomize.ui.QueueAdapter;
+import com.wrmndfzzy.atomize.ui.TactileSegmentedControl;
+import com.wrmndfzzy.atomize.updates.HaokeUpdateController;
 
-public class MainActivity extends AppCompatActivity {
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-    private TextView imgPath;
-    private ImageView preView;
-    private static final int SELECT_PICTURE = 1;
-    private static String selectedImagePath;
-    private static String gone = "image does not exist";
-    private boolean imgSelected = false;
-    static final int MY_PERMISSIONS_REQUEST_READ_EXTERNAL_STORAGE = 1;
-    static final int MY_PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE = 2;
-    File extFolder = new File(Environment.getExternalStorageDirectory() + "/Atomize");
+public class MainActivity extends BaseLocalizedActivity implements CompressionSession.Listener {
 
-    private Switch deleteSwitch;
+    private static final String PREFS_NAME = "atomize_prefs";
+    private static final String KEY_CUSTOM_TREE_URI = "custom_tree_uri";
+    private static final String KEY_ASK_FILENAME = "ask_filename_single";
+    private static final String KEY_PRESET = "compression_preset";
+    private static final String KEY_CUSTOM_MAX_Q = "custom_max_q";
+    private static final String KEY_CUSTOM_MIN_Q = "custom_min_q";
+    private static final String KEY_CUSTOM_COLORS = "custom_colors";
+    private static final String KEY_CUSTOM_DITHER = "custom_dither";
 
-    private Button atomButton;
+    private static final String KEY_TARGET_KB = "toolbox_target_kb";
+    private static final String KEY_OUTPUT_FORMAT = "toolbox_output_format";
+    private static final String KEY_MAX_EDGE = "toolbox_max_edge";
+    private static final String KEY_TRIM_TRANSPARENT = "toolbox_trim_transparent";
+    private static final String KEY_TRIM_MARGIN = "toolbox_trim_margin";
+    private static final String KEY_ULTRA_COMPRESS = "toolbox_ultra_compress";
+    private static final String KEY_STRIP_METADATA = "toolbox_strip_metadata";
 
-    File input;
-    File output;
-    private EditText fnEdit;
-    public String imageName;
+    private static final int BACKDROP_CHECKER = 0;
+    private static final int BACKDROP_DARK = 1;
+    private static final int BACKDROP_LIGHT = 2;
 
-    private ProgressBar quantProgress;
+    private static final int[] COLOR_OPTIONS = new int[]{32, 64, 128, 256};
+    private static final int[] TARGET_KB_PRESETS = new int[]{0, 200, 500, 1024};
+    private static final int[] RESIZE_OPTIONS = new int[]{0, 1920, 1280, 800};
+    private static final int[] TRIM_MARGIN_OPTIONS = new int[]{0, 4, 8};
 
-    private String wrongFileType="wrongfiletype";
+    private final CompressionSession session = CompressionSession.getInstance();
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
-    Button fnDialogCancel;
-    Button fnDialogConfirm;
+    private SharedPreferences prefs;
+    private QueueAdapter queueAdapter;
 
-    public static Activity mA;
+    private View rootContainer;
+    private ViewGroup workspaceContent;
+    private ImageButton btnHistory;
+    private ImageButton btnAbout;
 
-    public static Activity getInstance(){
-        return mA;
-    }
+    private MaterialCardView cardResult;
+    private TextView tvResultTitle;
+    private TextView tvResultSavings;
+    private PaletteSwatchBarView resultSwatchBar;
+    private TextView tvResultTelemetry;
+    private TextView tvResultDetail;
+    private MaterialButton btnResultCompare;
+    private MaterialButton btnResultZipShare;
+    private MaterialButton btnResultShare;
+    private MaterialButton btnResultReset;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    private View emptyStageContainer;
+    private View emptyViewfinderTap;
+    private OpticalViewfinderOverlay emptyViewfinderOverlay;
+    private View singleStageContainer;
+    private View batchStageContainer;
+    private FrameLayout singlePreviewFrame;
+    private ImageView imgSinglePreview;
+    private OpticalViewfinderOverlay singleViewfinderOverlay;
+    private View btnBackdropToggle;
+    private View viewBackdropDot;
+    private TextView tvBackdropLabel;
+    private View viewAlphaDot;
+    private TextView tvSingleName;
+    private TextView tvSingleMeta;
+    private TextView tvBatchSummary;
+    private RecyclerView rvQueue;
 
-        mA = this;
+    private TextView tvPresetBadge;
+    private TactileSegmentedControl presetSegmentedControl;
+    private TextView tvPresetDescription;
+    private View customControlsContainer;
+    private TextView tvMaxQualityLabel;
+    private Slider sliderMaxQuality;
+    private TextView tvMinQualityLabel;
+    private Slider sliderMinQuality;
+    private TextView tvMaxColorsLabel;
+    private TactileSegmentedControl colorSegmentedControl;
+    private MaterialSwitch switchDithering;
 
-        Thread t = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                //  Initialize SharedPreferences
-                SharedPreferences getPrefs = PreferenceManager
-                        .getDefaultSharedPreferences(getBaseContext());
-                //  Create a new boolean and preference and set it to true
-                boolean isFirstStart = getPrefs.getBoolean("firstStart", true);
-                //  If the activity has never started before...
-                if (isFirstStart) {
-                    //  Launch app intro
-                    Intent i = new Intent(MainActivity.this, com.wrmndfzzy.atomize.intro.IntroActivity.class);
-                    startActivity(i);
+    // Collapsible Braun Optical Toolbox
+    private View rowToolboxToggle;
+    private TextView tvToolboxSummary;
+    private ImageView ivToolboxChevron;
+    private View toolboxControlsContainer;
+    private TactileSegmentedControl targetSizeSegmentedControl;
+    private MaterialButton btnTargetCustomKb;
+    private TactileSegmentedControl formatSegmentedControl;
+    private TactileSegmentedControl resizeSegmentedControl;
+    private MaterialSwitch switchTrimTransparent;
+    private View trimMarginContainer;
+    private TactileSegmentedControl trimMarginSegmentedControl;
+    private MaterialSwitch switchUltraCompress;
+    private MaterialSwitch switchStripMetadata;
+
+    private TextView tvOutputFolder;
+    private MaterialButton btnChangeFolder;
+    private MaterialButton btnResetFolder;
+    private MaterialSwitch switchAskFilename;
+
+    private Button btnPrimaryAction;
+    private View runningBarContainer;
+    private TextView tvProgressLabel;
+    private LinearProgressIndicator progressLinear;
+    private MaterialButton btnCancelRun;
+
+    private int backdropMode = BACKDROP_CHECKER;
+    private long loadedSinglePreviewId = -1L;
+    private boolean resultCardWasVisible = false;
+    private boolean customPanelWasVisible = false;
+    private boolean toolboxExpanded = false;
+    private int customTargetKb = 0; // >0 when active (preset or custom)
+    @Nullable
+    private String pendingSingleOverrideName = null;
+
+    private final ActivityResultLauncher<String[]> pickImagesLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenMultipleDocuments(),
+            uris -> {
+                if (uris != null && !uris.isEmpty()) {
+                    importSelectedUris(uris);
                 }
             }
-        });
-        // Start the thread
-        t.start();
+    );
 
-        setContentView(R.layout.activity_main);
-
-        imgPath = (TextView) findViewById(R.id.imgPath);
-        final Button select = (Button) findViewById(R.id.select);
-        preView = (ImageView) findViewById(R.id.imgPreview);
-
-
-        deleteSwitch = (Switch) findViewById(R.id.deleteSwitch);
-
-        atomButton = (Button) findViewById(R.id.atomize);
-
-        quantProgress = (ProgressBar) findViewById(R.id.progBar);
-
-        select.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                try {
-                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-                        ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, MY_PERMISSIONS_REQUEST_READ_EXTERNAL_STORAGE);
-
-                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-                        ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, MY_PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE);
+    private final ActivityResultLauncher<Uri> pickImportFolderLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocumentTree(),
+            treeUri -> {
+                if (treeUri != null) {
+                    importFromFolderTree(treeUri);
                 }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
-
-                Intent intent = new Intent();
-                intent.setType("image/png");
-                intent.setAction(Intent.ACTION_GET_CONTENT);
-                startActivityForResult(Intent.createChooser(intent, "Select Picture"), SELECT_PICTURE);
             }
-        });
-    }
+    );
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String permissions[], @NonNull int[] grantResults) {
-        switch (requestCode) {
-            case MY_PERMISSIONS_REQUEST_READ_EXTERNAL_STORAGE: {
-                // If request is cancelled, the result arrays are empty.
-                if (grantResults.length <= 0
-                        && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-                    // permission denied, boo! Disable the
-                    // functionality that depends on this permission.
-                    Snackbar.make(findViewById(android.R.id.content), "Read permissions are required to run this app.", Snackbar.LENGTH_LONG).show();
-                    /*Intent homeIntent = new Intent(Intent.ACTION_MAIN);
-                    homeIntent.addCategory( Intent.CATEGORY_HOME );
-                    homeIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                    startActivity(homeIntent);
-                    MainActivity.this.finish();*/
-                }
-                else{
-                    Snackbar.make(findViewById(android.R.id.content), "Read permissions granted!", Snackbar.LENGTH_LONG).show();
-                }
-                break;
-            }
-
-            case MY_PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE: {
-                // If request is cancelled, the result arrays are empty.
-                if (grantResults.length <= 0
-                        && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
-                    // permission denied, boo! Disable the
-                    // functionality that depends on this permission.
-                    Snackbar.make(findViewById(android.R.id.content), "Write permissions are required to run this app.", Snackbar.LENGTH_LONG).show();
-                    /*Intent homeIntent = new Intent(Intent.ACTION_MAIN);
-                    homeIntent.addCategory( Intent.CATEGORY_HOME );
-                    homeIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                    startActivity(homeIntent);
-                    MainActivity.this.finish();*/
-                }
-                else{
-                    Snackbar.make(findViewById(android.R.id.content), "Write permissions granted!", Snackbar.LENGTH_LONG).show();
-                }
-                break;
-            }
-        }
-    }
-
-    //Thanks: http://codetheory.in/android-pick-select-image-from-gallery-with-intents/
-    public void onActivityResult(int requestCode, int resultCode, Intent data) {
-        String invSel = "Invalid selection.";
-        String invFile = "Invalid file type.";
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode == RESULT_OK) {
-            if (requestCode == SELECT_PICTURE) {
-                Uri selectedImageUri = data.getData();
-                selectedImagePath = getPath(this, selectedImageUri);
-                if (selectedImagePath != null) {
-                    String imageType = handleImageType(selectedImagePath);
-                    String selectedImageLocation = "Selected Image Path: " + selectedImagePath;
-                    if (imageType.equals(gone)) {
-                        Snackbar.make(findViewById(android.R.id.content), "Selected image has either been\n" +
-                                "deleted or already Atomized.", Snackbar.LENGTH_LONG).show();
-                        imgPath.setText(invSel);
-                        preView.setImageDrawable(ContextCompat.getDrawable(MainActivity.this, R.drawable.atom_watermark));
-                        imgSelected = false;
-                    } else if (imageType.equals(wrongFileType)) {
-                        Snackbar.make(findViewById(android.R.id.content), "Please select a valid PNG file.", Snackbar.LENGTH_LONG).show();
-                        imgPath.setText(invFile);
-                        preView.setImageDrawable(ContextCompat.getDrawable(MainActivity.this, R.drawable.atom_watermark));
-                        imgSelected = false;
-                    } else {
-                        imgSelected = true;
-                        try {
-                            Bitmap bitmap = MediaStore.Images.Media.getBitmap(getContentResolver(), selectedImageUri);
-                            Log.d("imgSelected", String.valueOf(bitmap));
-                            preView.setImageBitmap(bitmap);
-                            imgPath.setText(selectedImageLocation);
-                        } catch (IOException e) {
-                            e.printStackTrace();
-                        }
+    private final ActivityResultLauncher<Uri> pickOutputFolderLauncher = registerForActivityResult(
+            new ActivityResultContracts.OpenDocumentTree(),
+            treeUri -> {
+                if (treeUri != null) {
+                    try {
+                        int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+                        getContentResolver().takePersistableUriPermission(treeUri, flags);
+                        prefs.edit().putString(KEY_CUSTOM_TREE_URI, treeUri.toString()).apply();
+                        updateOutputFolderUi();
+                        String label = PngStorageManager.resolveCustomFolderLabel(this, treeUri);
+                        showSnackbar(getString(R.string.msg_custom_folder_set, label));
+                    } catch (SecurityException e) {
+                        showSnackbar(getString(R.string.msg_custom_folder_failed));
                     }
                 }
-                else {
-                    Snackbar.make(findViewById(android.R.id.content), "Invalid File Path.", Snackbar.LENGTH_LONG).show();
+            }
+    );
+
+    private final ActivityResultLauncher<String> legacyWritePermLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (Boolean.TRUE.equals(granted)) {
+                    proceedCompressionAfterPermission(pendingSingleOverrideName);
+                } else {
+                    pendingSingleOverrideName = null;
+                    showSnackbar(getString(R.string.msg_permission_denied));
                 }
             }
-        }
+    );
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        bindViews();
+        setupEdgeToEdgeInsets();
+        setupListeners();
+        restorePreferencesToUi();
+
+        handleIncomingIntent(getIntent());
+        renderSessionState();
     }
 
-    // listen for atomize once picture is chosen
-    public void atomize(View v) {
-        if(imgSelected){
-            if(!extFolder.exists() && !extFolder.isDirectory()){
-                try{
-                    if(!extFolder.mkdirs())
-                        Log.e("extFolder", "directory cannot be create");
-                }
-                catch(Exception e){
-                    //fileProbDialog();
-                }
-            }
-            input = new File(selectedImagePath);
-            fileNameDialog();
-        }
-        else{
-            Snackbar.make(findViewById(android.R.id.content), "Please select an image.", Snackbar.LENGTH_SHORT).show();
-        }
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent);
     }
 
-    public void execQuantTask(){
-        output = new File(extFolder + "/" + imageName);
-        new AsyncTask<Object, Object, Void>() {
+    @Override
+    protected void onStart() {
+        super.onStart();
+        session.addListener(this);
+        renderSessionState();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        HaokeUpdateController.getInstance().checkOnForeground(this);
+    }
+
+    @Override
+    protected void onPause() {
+        HaokeUpdateController.getInstance().onHostPaused(this);
+        super.onPause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        HaokeUpdateController.getInstance().onHostWindowFocusChanged(this, hasFocus);
+    }
+
+    @Override
+    protected void onStop() {
+        session.removeListener(this);
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ioExecutor.shutdownNow();
+        super.onDestroy();
+    }
+
+    private void bindViews() {
+        rootContainer = findViewById(R.id.rootContainer);
+        workspaceContent = findViewById(R.id.workspaceContent);
+        btnHistory = findViewById(R.id.btnHistory);
+        btnAbout = findViewById(R.id.btnAbout);
+
+        cardResult = findViewById(R.id.cardResult);
+        tvResultTitle = findViewById(R.id.tvResultTitle);
+        tvResultSavings = findViewById(R.id.tvResultSavings);
+        resultSwatchBar = findViewById(R.id.resultSwatchBar);
+        tvResultTelemetry = findViewById(R.id.tvResultTelemetry);
+        tvResultDetail = findViewById(R.id.tvResultDetail);
+        btnResultCompare = findViewById(R.id.btnResultCompare);
+        btnResultZipShare = findViewById(R.id.btnResultZipShare);
+        btnResultShare = findViewById(R.id.btnResultShare);
+        btnResultReset = findViewById(R.id.btnResultReset);
+
+        emptyStageContainer = findViewById(R.id.emptyStageContainer);
+        emptyViewfinderTap = findViewById(R.id.emptyViewfinderTap);
+        emptyViewfinderOverlay = findViewById(R.id.emptyViewfinderOverlay);
+        emptyViewfinderOverlay.setOmitTopRight(false);
+
+        singleStageContainer = findViewById(R.id.singleStageContainer);
+        batchStageContainer = findViewById(R.id.batchStageContainer);
+        singlePreviewFrame = findViewById(R.id.singlePreviewFrame);
+        imgSinglePreview = findViewById(R.id.imgSinglePreview);
+        singleViewfinderOverlay = findViewById(R.id.singleViewfinderOverlay);
+        singleViewfinderOverlay.setOmitTopRight(true);
+        btnBackdropToggle = findViewById(R.id.btnBackdropToggle);
+        viewBackdropDot = findViewById(R.id.viewBackdropDot);
+        tvBackdropLabel = findViewById(R.id.tvBackdropLabel);
+        viewAlphaDot = findViewById(R.id.viewAlphaDot);
+        tvSingleName = findViewById(R.id.tvSingleName);
+        tvSingleMeta = findViewById(R.id.tvSingleMeta);
+        tvBatchSummary = findViewById(R.id.tvBatchSummary);
+        rvQueue = findViewById(R.id.rvQueue);
+
+        tvPresetBadge = findViewById(R.id.tvPresetBadge);
+        presetSegmentedControl = findViewById(R.id.presetSegmentedControl);
+        presetSegmentedControl.setShowLedDot(true);
+        presetSegmentedControl.setSegments(new String[]{
+                getString(R.string.preset_high),
+                getString(R.string.preset_balanced),
+                getString(R.string.preset_compact),
+                getString(R.string.preset_custom)
+        });
+        tvPresetDescription = findViewById(R.id.tvPresetDescription);
+        customControlsContainer = findViewById(R.id.customControlsContainer);
+        tvMaxQualityLabel = findViewById(R.id.tvMaxQualityLabel);
+        sliderMaxQuality = findViewById(R.id.sliderMaxQuality);
+        tvMinQualityLabel = findViewById(R.id.tvMinQualityLabel);
+        sliderMinQuality = findViewById(R.id.sliderMinQuality);
+        tvMaxColorsLabel = findViewById(R.id.tvMaxColorsLabel);
+        colorSegmentedControl = findViewById(R.id.colorSegmentedControl);
+        colorSegmentedControl.setShowLedDot(false);
+        colorSegmentedControl.setSegments(new String[]{"32", "64", "128", "256"});
+        switchDithering = findViewById(R.id.switchDithering);
+
+        rowToolboxToggle = findViewById(R.id.rowToolboxToggle);
+        tvToolboxSummary = findViewById(R.id.tvToolboxSummary);
+        ivToolboxChevron = findViewById(R.id.ivToolboxChevron);
+        toolboxControlsContainer = findViewById(R.id.toolboxControlsContainer);
+        targetSizeSegmentedControl = findViewById(R.id.targetSizeSegmentedControl);
+        targetSizeSegmentedControl.setShowLedDot(false);
+        targetSizeSegmentedControl.setSegments(new String[]{
+                getString(R.string.toolbox_target_off), "200KB", "500KB", "1MB"
+        });
+        btnTargetCustomKb = findViewById(R.id.btnTargetCustomKb);
+
+        formatSegmentedControl = findViewById(R.id.formatSegmentedControl);
+        formatSegmentedControl.setShowLedDot(false);
+        formatSegmentedControl.setSegments(new String[]{
+                getString(R.string.toolbox_format_png),
+                getString(R.string.toolbox_format_webp_lossy),
+                getString(R.string.toolbox_format_webp_lossless)
+        });
+
+        resizeSegmentedControl = findViewById(R.id.resizeSegmentedControl);
+        resizeSegmentedControl.setShowLedDot(false);
+        resizeSegmentedControl.setSegments(new String[]{
+                getString(R.string.toolbox_resize_orig), "1920", "1280", "800"
+        });
+
+        switchTrimTransparent = findViewById(R.id.switchTrimTransparent);
+        trimMarginContainer = findViewById(R.id.trimMarginContainer);
+        trimMarginSegmentedControl = findViewById(R.id.trimMarginSegmentedControl);
+        trimMarginSegmentedControl.setShowLedDot(false);
+        trimMarginSegmentedControl.setSegments(new String[]{"0px", "4px", "8px"});
+        switchUltraCompress = findViewById(R.id.switchUltraCompress);
+        switchStripMetadata = findViewById(R.id.switchStripMetadata);
+
+        tvOutputFolder = findViewById(R.id.tvOutputFolder);
+        btnChangeFolder = findViewById(R.id.btnChangeFolder);
+        btnResetFolder = findViewById(R.id.btnResetFolder);
+        switchAskFilename = findViewById(R.id.switchAskFilename);
+
+        btnPrimaryAction = findViewById(R.id.btnPrimaryAction);
+        runningBarContainer = findViewById(R.id.runningBarContainer);
+        tvProgressLabel = findViewById(R.id.tvProgressLabel);
+        progressLinear = findViewById(R.id.progressLinear);
+        btnCancelRun = findViewById(R.id.btnCancelRun);
+
+        queueAdapter = new QueueAdapter(new QueueAdapter.Callbacks() {
             @Override
-            protected Void doInBackground(Object... params) {
-                quantize();
-                return null;
+            public void onRemoveItem(PngTaskItem item) {
+                session.removeItem(item.id);
             }
+
             @Override
-            protected void onPreExecute(){
-                Snackbar.make(findViewById(android.R.id.content), "Atomizing...", Snackbar.LENGTH_SHORT).show();
-                quantProgress.setVisibility(View.VISIBLE);
-                atomButton.setEnabled(false);
-                atomButton.setAlpha(0.4f);
+            public void onCompareItem(PngTaskItem item) {
+                showCompareDialog(item);
             }
-            @Override
-            protected void onPostExecute(Void v){
-                Log.d("quantize", "quantize done");
-                String noImgText = "No image selected.";
-                Snackbar.make(findViewById(android.R.id.content), "Done! Saved in /sdcard/Atomize.", Snackbar.LENGTH_SHORT).show();
-                quantProgress.setVisibility(View.INVISIBLE);
-                preView.setImageDrawable(ContextCompat.getDrawable(MainActivity.this, R.drawable.atom_watermark));
-                imgPath.setText(noImgText);
-                selectedImagePath = "";
-                imgSelected = false;
-                atomButton.setEnabled(true);
-                atomButton.setAlpha(1.0f);
-            }
-        }.execute();
+        });
+        rvQueue.setLayoutManager(new LinearLayoutManager(this));
+        rvQueue.setAdapter(queueAdapter);
     }
 
-    public void quantize() {
-        //If output already exists, delete it. If we can't delete
-        //it, interrupt the thread and log the error.
-        if (output.exists()) {
-            if (!output.delete()) {
-                Log.e("output", "exists, but cannot be deleted");
-                Thread.currentThread().interrupt();
-            }
-        }
-        new LibPngQuant().pngQuantFile(input, output);
-        if (deleteSwitch.isChecked()) {
-            if (!input.delete())
-                Log.e("input", "cannot be deleted");
-        }
+    private void setupEdgeToEdgeInsets() {
+        View topBar = findViewById(R.id.topBarContainer);
+        View bottomBar = findViewById(R.id.bottomActionBar);
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer, (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            topBar.setPadding(bars.left, bars.top, bars.right, 0);
+            bottomBar.setPadding(bars.left, 0, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
     }
 
-    // File path methods taken from aFileChooser, thanks to iPaulPro: https://github.com/iPaulPro/aFileChooser
-    public static String getPath(final Context context, final Uri uri) {
-        // DocumentProvider
-        if (DocumentsContract.isDocumentUri(context, uri)) {
-            // ExternalStorageProvider
-            if (isExternalStorageDocument(uri)) {
-                final String docId = DocumentsContract.getDocumentId(uri);
-                final String[] split = docId.split(":");
-                final String type = split[0];
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupListeners() {
+        btnHistory.setOnClickListener(v -> startActivity(new Intent(this, HistoryActivity.class)));
+        btnAbout.setOnClickListener(v -> startActivity(new Intent(this, AboutActivity.class)));
 
-                if ("primary".equalsIgnoreCase(type))
-                    return Environment.getExternalStorageDirectory() + "/" + split[1];
+        emptyViewfinderTap.setOnClickListener(v -> launchImagePicker());
+        findViewById(R.id.btnEmptyFolder).setOnClickListener(v -> launchImportFolderPicker());
+        findViewById(R.id.btnSingleAddMore).setOnClickListener(v -> launchImagePicker());
+        findViewById(R.id.btnBatchAddMore).setOnClickListener(v -> launchImagePicker());
+        findViewById(R.id.btnBatchFolder).setOnClickListener(v -> launchImportFolderPicker());
 
-            }
-            // DownloadsProvider
-            else if (isDownloadsDocument(uri)) {
-
-                final String id = DocumentsContract.getDocumentId(uri);
-                final Uri contentUri = ContentUris.withAppendedId(
-                        Uri.parse("content://downloads/public_downloads"), Long.valueOf(id));
-
-                return getDataColumn(context, contentUri, null, null);
-            }
-            // MediaProvider
-            else if (isMediaDocument(uri)) {
-                final String docId = DocumentsContract.getDocumentId(uri);
-                final String[] split = docId.split(":");
-                final String type = split[0];
-
-                Uri contentUri = null;
-                if ("image".equals(type))
-                    contentUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-                else if ("video".equals(type))
-                    contentUri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
-                else if ("audio".equals(type))
-                    contentUri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
-
-                final String selection = "_id=?";
-                final String[] selectionArgs = new String[] {
-                        split[1]
-                };
-
-                return getDataColumn(context, contentUri, selection, selectionArgs);
-            }
-        }
-        // MediaStore (and general)
-        else if ("content".equalsIgnoreCase(uri.getScheme()))
-            return getDataColumn(context, uri, null, null);
-        // File
-        else if ("file".equalsIgnoreCase(uri.getScheme()))
-            return uri.getPath();
-
-        return null;
-    }
-
-    public static String getDataColumn(Context context, Uri uri, String selection,
-                                       String[] selectionArgs) {
-
-        Cursor cursor = null;
-        final String column = "_data";
-        final String[] projection = {
-                column
+        View.OnClickListener clearAction = v -> {
+            loadedSinglePreviewId = -1L;
+            imgSinglePreview.setImageDrawable(null);
+            session.clear(this);
         };
+        findViewById(R.id.btnSingleClear).setOnClickListener(clearAction);
+        findViewById(R.id.btnBatchClear).setOnClickListener(clearAction);
 
-        try {
-            cursor = context.getContentResolver().query(uri, projection, selection, selectionArgs,
-                    null);
-            if (cursor != null && cursor.moveToFirst()) {
-                final int column_index = cursor.getColumnIndexOrThrow(column);
-                return cursor.getString(column_index);
+        btnBackdropToggle.setOnClickListener(v -> {
+            backdropMode = (backdropMode + 1) % 3;
+            applyPreviewBackdrop(true);
+        });
+
+        presetSegmentedControl.setOnSegmentSelectedListener((index, fromUser) -> {
+            CompressionConfig.Preset p = presetForIndex(index);
+            prefs.edit().putString(KEY_PRESET, p.name()).apply();
+            if (p == CompressionConfig.Preset.COMPACT && !prefs.contains(KEY_ULTRA_COMPRESS)) {
+                switchUltraCompress.setChecked(true);
             }
-        } finally {
-            if (cursor != null)
-                cursor.close();
+            updatePresetUi(true);
+        });
+
+        sliderMaxQuality.addOnChangeListener((slider, value, fromUser) -> {
+            int maxQ = Math.round(value);
+            if (sliderMinQuality.getValue() > maxQ) {
+                sliderMinQuality.setValue(maxQ);
+            }
+            if (fromUser) {
+                prefs.edit().putInt(KEY_CUSTOM_MAX_Q, maxQ).apply();
+            }
+            updatePresetUi(false);
+        });
+
+        sliderMinQuality.addOnChangeListener((slider, value, fromUser) -> {
+            int minQ = Math.round(value);
+            if (minQ > sliderMaxQuality.getValue()) {
+                sliderMaxQuality.setValue(minQ);
+            }
+            if (fromUser) {
+                prefs.edit().putInt(KEY_CUSTOM_MIN_Q, minQ).apply();
+            }
+            updatePresetUi(false);
+        });
+
+        colorSegmentedControl.setOnSegmentSelectedListener((index, fromUser) -> {
+            prefs.edit().putInt(KEY_CUSTOM_COLORS, COLOR_OPTIONS[index]).apply();
+            updatePresetUi(false);
+        });
+
+        switchDithering.setOnCheckedChangeListener((btn, isChecked) -> {
+            prefs.edit().putBoolean(KEY_CUSTOM_DITHER, isChecked).apply();
+            updatePresetUi(false);
+        });
+
+        // Collapsible Braun Optical Toolbox listeners
+        rowToolboxToggle.setOnClickListener(v -> {
+            toolboxExpanded = !toolboxExpanded;
+            if (isAnimationsEnabled()) {
+                AutoTransition t = new AutoTransition();
+                t.setDuration(200L);
+                TransitionManager.beginDelayedTransition(workspaceContent, t);
+            }
+            toolboxControlsContainer.setVisibility(toolboxExpanded ? View.VISIBLE : View.GONE);
+            ivToolboxChevron.setRotation(toolboxExpanded ? 270f : 90f);
+        });
+
+        targetSizeSegmentedControl.setOnSegmentSelectedListener((index, fromUser) -> {
+            customTargetKb = TARGET_KB_PRESETS[index];
+            prefs.edit().putInt(KEY_TARGET_KB, customTargetKb).apply();
+            updateToolboxSummaryUi();
+        });
+
+        btnTargetCustomKb.setOnClickListener(v -> showCustomTargetKbDialog());
+
+        formatSegmentedControl.setOnSegmentSelectedListener((index, fromUser) -> {
+            prefs.edit().putString(KEY_OUTPUT_FORMAT, formatForIndex(index).name()).apply();
+            updateToolboxSummaryUi();
+            renderSessionState();
+        });
+
+        resizeSegmentedControl.setOnSegmentSelectedListener((index, fromUser) -> {
+            prefs.edit().putInt(KEY_MAX_EDGE, RESIZE_OPTIONS[index]).apply();
+            updateToolboxSummaryUi();
+        });
+
+        switchTrimTransparent.setOnCheckedChangeListener((btn, isChecked) -> {
+            prefs.edit().putBoolean(KEY_TRIM_TRANSPARENT, isChecked).apply();
+            trimMarginContainer.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+            updateToolboxSummaryUi();
+        });
+
+        trimMarginSegmentedControl.setOnSegmentSelectedListener((index, fromUser) -> {
+            prefs.edit().putInt(KEY_TRIM_MARGIN, TRIM_MARGIN_OPTIONS[index]).apply();
+            updateToolboxSummaryUi();
+        });
+
+        switchUltraCompress.setOnCheckedChangeListener((btn, isChecked) -> {
+            prefs.edit().putBoolean(KEY_ULTRA_COMPRESS, isChecked).apply();
+            updateToolboxSummaryUi();
+        });
+
+        switchStripMetadata.setOnCheckedChangeListener((btn, isChecked) -> {
+            prefs.edit().putBoolean(KEY_STRIP_METADATA, isChecked).apply();
+            updateToolboxSummaryUi();
+        });
+
+        btnChangeFolder.setOnClickListener(v -> pickOutputFolderLauncher.launch(getCustomTreeUri()));
+        btnResetFolder.setOnClickListener(v -> {
+            prefs.edit().remove(KEY_CUSTOM_TREE_URI).apply();
+            updateOutputFolderUi();
+        });
+
+        switchAskFilename.setOnCheckedChangeListener((btn, isChecked) ->
+                prefs.edit().putBoolean(KEY_ASK_FILENAME, isChecked).apply());
+
+        btnPrimaryAction.setOnTouchListener((v, event) -> {
+            if (!isAnimationsEnabled()) {
+                return false;
+            }
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.985f).scaleY(0.985f).setDuration(90L).start();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(110L).start();
+            }
+            return false;
+        });
+
+        btnPrimaryAction.setOnClickListener(v -> {
+            if (session.getItemCount() == 0) {
+                launchImagePicker();
+            } else {
+                triggerCompressionStart();
+            }
+        });
+
+        btnCancelRun.setOnClickListener(v -> {
+            btnCancelRun.setEnabled(false);
+            btnCancelRun.setText(R.string.cancelling_text);
+            session.requestCancel();
+        });
+
+        btnResultCompare.setOnClickListener(v -> {
+            for (PngTaskItem item : session.getItemsSnapshot()) {
+                if (item.status == PngTaskItem.Status.DONE && item.cachedOutputPath != null) {
+                    showCompareDialog(item);
+                    return;
+                }
+            }
+        });
+
+        btnResultZipShare.setOnClickListener(v -> shareBatchAsZip());
+        btnResultShare.setOnClickListener(v -> shareCompletedResults());
+
+        btnResultReset.setOnClickListener(v -> {
+            loadedSinglePreviewId = -1L;
+            imgSinglePreview.setImageDrawable(null);
+            session.clear(this);
+            launchImagePicker();
+        });
+    }
+
+    private void restorePreferencesToUi() {
+        String savedPreset = prefs.getString(KEY_PRESET, CompressionConfig.Preset.BALANCED.name());
+        int presetIdx = 1;
+        if (CompressionConfig.Preset.HIGH.name().equals(savedPreset)) presetIdx = 0;
+        else if (CompressionConfig.Preset.COMPACT.name().equals(savedPreset)) presetIdx = 2;
+        else if (CompressionConfig.Preset.CUSTOM.name().equals(savedPreset)) presetIdx = 3;
+        presetSegmentedControl.setSelectedIndex(presetIdx, false, false);
+
+        int savedMaxQ = prefs.getInt(KEY_CUSTOM_MAX_Q, 85);
+        int savedMinQ = Math.min(savedMaxQ, prefs.getInt(KEY_CUSTOM_MIN_Q, 0));
+        sliderMaxQuality.setValue(Math.max(30, Math.min(100, savedMaxQ)));
+        sliderMinQuality.setValue(Math.max(0, Math.min(95, savedMinQ)));
+
+        int savedColors = prefs.getInt(KEY_CUSTOM_COLORS, 256);
+        int colorIdx = 3;
+        for (int i = 0; i < COLOR_OPTIONS.length; i++) {
+            if (COLOR_OPTIONS[i] == savedColors) {
+                colorIdx = i;
+                break;
+            }
         }
-        return null;
+        colorSegmentedControl.setSelectedIndex(colorIdx, false, false);
+        switchDithering.setChecked(prefs.getBoolean(KEY_CUSTOM_DITHER, true));
+
+        // Restore Optical Toolbox preferences
+        customTargetKb = Math.max(0, prefs.getInt(KEY_TARGET_KB, 0));
+        int targetIdx = 0;
+        for (int i = 0; i < TARGET_KB_PRESETS.length; i++) {
+            if (TARGET_KB_PRESETS[i] == customTargetKb) {
+                targetIdx = i;
+                break;
+            }
+        }
+        targetSizeSegmentedControl.setSelectedIndex(targetIdx, false, false);
+
+        String savedFmt = prefs.getString(KEY_OUTPUT_FORMAT, CompressionConfig.OutputFormat.PNG.name());
+        int fmtIdx = 0;
+        if (CompressionConfig.OutputFormat.WEBP_LOSSY.name().equals(savedFmt)) fmtIdx = 1;
+        else if (CompressionConfig.OutputFormat.WEBP_LOSSLESS.name().equals(savedFmt)) fmtIdx = 2;
+        formatSegmentedControl.setSelectedIndex(fmtIdx, false, false);
+
+        int savedMaxEdge = prefs.getInt(KEY_MAX_EDGE, 0);
+        int resizeIdx = 0;
+        for (int i = 0; i < RESIZE_OPTIONS.length; i++) {
+            if (RESIZE_OPTIONS[i] == savedMaxEdge) {
+                resizeIdx = i;
+                break;
+            }
+        }
+        resizeSegmentedControl.setSelectedIndex(resizeIdx, false, false);
+
+        boolean trimOn = prefs.getBoolean(KEY_TRIM_TRANSPARENT, false);
+        switchTrimTransparent.setChecked(trimOn);
+        trimMarginContainer.setVisibility(trimOn ? View.VISIBLE : View.GONE);
+        int savedMargin = prefs.getInt(KEY_TRIM_MARGIN, 0);
+        int marginIdx = 0;
+        for (int i = 0; i < TRIM_MARGIN_OPTIONS.length; i++) {
+            if (TRIM_MARGIN_OPTIONS[i] == savedMargin) {
+                marginIdx = i;
+                break;
+            }
+        }
+        trimMarginSegmentedControl.setSelectedIndex(marginIdx, false, false);
+
+        switchUltraCompress.setChecked(prefs.getBoolean(KEY_ULTRA_COMPRESS, false));
+        switchStripMetadata.setChecked(prefs.getBoolean(KEY_STRIP_METADATA, true));
+        switchAskFilename.setChecked(prefs.getBoolean(KEY_ASK_FILENAME, false));
+
+        applyPreviewBackdrop(false);
+        updatePresetUi(false);
+        updateToolboxSummaryUi();
+        updateOutputFolderUi();
     }
 
-    public static boolean isExternalStorageDocument(Uri uri) {
-        return "com.android.externalstorage.documents".equals(uri.getAuthority());
+    private void showCustomTargetKbDialog() {
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_target_kb, null);
+        TextInputLayout til = view.findViewById(R.id.tilTargetKb);
+        TextInputEditText et = view.findViewById(R.id.etTargetKb);
+        if (customTargetKb > 0) {
+            et.setText(String.valueOf(customTargetKb));
+            et.setSelection(et.getText().length());
+        }
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.toolbox_target_custom_title)
+                .setView(view)
+                .setNegativeButton(R.string.cancelText, null)
+                .setPositiveButton(R.string.confirmText, null)
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn -> {
+            String raw = et.getText() != null ? et.getText().toString().trim() : "";
+            int kb;
+            try {
+                kb = Integer.parseInt(raw);
+            } catch (NumberFormatException e) {
+                kb = -1;
+            }
+            if (kb < 10 || kb > 51200) {
+                til.setError(getString(R.string.toolbox_target_custom_error));
+                return;
+            }
+            til.setError(null);
+            customTargetKb = kb;
+            prefs.edit().putInt(KEY_TARGET_KB, kb).apply();
+            int matchIdx = 0;
+            for (int i = 0; i < TARGET_KB_PRESETS.length; i++) {
+                if (TARGET_KB_PRESETS[i] == kb) {
+                    matchIdx = i;
+                    break;
+                }
+            }
+            targetSizeSegmentedControl.setSelectedIndex(matchIdx, true, false);
+            updateToolboxSummaryUi();
+            dialog.dismiss();
+        }));
+        dialog.show();
     }
 
-    public static boolean isDownloadsDocument(Uri uri) {
-        return "com.android.providers.downloads.documents".equals(uri.getAuthority());
-    }
-
-    public static boolean isMediaDocument(Uri uri) {
-        return "com.android.providers.media.documents".equals(uri.getAuthority());
-    }
-
-    public String handleImageType(String path) {
-
-        String type = getFileType(path);
-        String pngType ="png";
-
-        if (pngType.equals(type)) {
-            return pngType;
-        }else if (gone.equals(type)) {
-            return gone;
+    private void updateToolboxSummaryUi() {
+        Locale loc = AppLocaleHelper.getSystemResolvedLocale();
+        List<String> tags = new ArrayList<>();
+        if (customTargetKb > 0) {
+            String sizeLabel = PngFormatUtils.formatFileSize((long) customTargetKb * 1024L, loc);
+            tags.add(getString(R.string.toolbox_target_badge, sizeLabel));
+            btnTargetCustomKb.setText(sizeLabel);
         } else {
-            return wrongFileType;
+            btnTargetCustomKb.setText(R.string.toolbox_target_custom_btn);
+        }
+        CompressionConfig.OutputFormat fmt = getSelectedOutputFormat();
+        if (fmt == CompressionConfig.OutputFormat.WEBP_LOSSY) {
+            tags.add(getString(R.string.toolbox_format_webp_lossy));
+        } else if (fmt == CompressionConfig.OutputFormat.WEBP_LOSSLESS) {
+            tags.add(getString(R.string.toolbox_format_webp_lossless));
+        }
+        int maxEdge = RESIZE_OPTIONS[resizeSegmentedControl.getSelectedIndex()];
+        if (maxEdge > 0) {
+            tags.add(maxEdge + "px");
+        }
+        if (switchTrimTransparent.isChecked()) {
+            tags.add(getString(R.string.toolbox_tag_trim));
+        }
+        if (switchUltraCompress.isChecked()) {
+            tags.add(getString(R.string.toolbox_tag_ultra));
+        }
+        if (tags.isEmpty()) {
+            tvToolboxSummary.setText(R.string.toolbox_summary_default);
+            tvToolboxSummary.setTextColor(ContextCompat.getColor(this, R.color.atom_text_secondary));
+        } else {
+            if (switchStripMetadata.isChecked()) {
+                tags.add(getString(R.string.toolbox_tag_strip));
+            }
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < tags.size(); i++) {
+                if (i > 0) sb.append(" · ");
+                sb.append(tags.get(i));
+            }
+            tvToolboxSummary.setText(sb.toString());
+            tvToolboxSummary.setTextColor(ContextCompat.getColor(this, R.color.atom_accent));
+        }
+    }
+
+    private void applyPreviewBackdrop(boolean animate) {
+        if (backdropMode == BACKDROP_CHECKER) {
+            int light = ContextCompat.getColor(this, R.color.atom_checker_light);
+            int dark = ContextCompat.getColor(this, R.color.atom_checker_dark);
+            int cell = Math.max(12, Math.round(10 * getResources().getDisplayMetrics().density));
+            singlePreviewFrame.setBackground(new CheckerboardDrawable(cell, light, dark));
+            singleViewfinderOverlay.setTickColor(ContextCompat.getColor(this, R.color.atom_viewfinder_tick));
+            tvBackdropLabel.setText(R.string.preview_backdrop_checker);
+            ViewCompat.setBackgroundTintList(viewBackdropDot, ColorStateList.valueOf(Color.parseColor("#A8A79F")));
+        } else if (backdropMode == BACKDROP_DARK) {
+            singlePreviewFrame.setBackgroundColor(Color.parseColor("#181816"));
+            singleViewfinderOverlay.setTickColor(Color.parseColor("#D4D3CC"));
+            tvBackdropLabel.setText(R.string.preview_backdrop_dark);
+            ViewCompat.setBackgroundTintList(viewBackdropDot, ColorStateList.valueOf(Color.parseColor("#181816")));
+        } else {
+            singlePreviewFrame.setBackgroundColor(Color.parseColor("#FAFAF6"));
+            singleViewfinderOverlay.setTickColor(Color.parseColor("#262622"));
+            tvBackdropLabel.setText(R.string.preview_backdrop_light);
+            ViewCompat.setBackgroundTintList(viewBackdropDot,
+                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.atom_accent)));
         }
 
+        if (animate && isAnimationsEnabled()) {
+            imgSinglePreview.setAlpha(0.72f);
+            imgSinglePreview.animate().alpha(1f).setDuration(150L).start();
+        }
     }
 
-    public static String getFileType(String path) {
-        File input = new File(path);
-        if (!input.exists())
-            return gone;
-        String extension = MimeTypeMap.getFileExtensionFromUrl(path);
-        Log.d("getFileType", extension);
-        return extension;
+    private CompressionConfig.Preset presetForIndex(int idx) {
+        switch (idx) {
+            case 0: return CompressionConfig.Preset.HIGH;
+            case 2: return CompressionConfig.Preset.COMPACT;
+            case 3: return CompressionConfig.Preset.CUSTOM;
+            case 1:
+            default: return CompressionConfig.Preset.BALANCED;
+        }
     }
 
-    protected void fileNameDialog(){
-        final Dialog fnDialog = new Dialog(MainActivity.this);
-        fnDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        fnDialog.setTitle("File Name");
-        fnDialog.setContentView(R.layout.filename_dialog);
-        fnEdit = (EditText) fnDialog.findViewById(R.id.fnDialogTextBox);
-        imageName = input.getName();
-        fnEdit.setText(imageName);
-        fnDialogCancel = (Button) fnDialog.findViewById(R.id.fnDialogCancel);
-        fnDialogCancel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                fnDialog.dismiss();
+    private CompressionConfig.OutputFormat formatForIndex(int idx) {
+        switch (idx) {
+            case 1: return CompressionConfig.OutputFormat.WEBP_LOSSY;
+            case 2: return CompressionConfig.OutputFormat.WEBP_LOSSLESS;
+            case 0:
+            default: return CompressionConfig.OutputFormat.PNG;
+        }
+    }
+
+    private CompressionConfig.Preset getSelectedPreset() {
+        return presetForIndex(presetSegmentedControl.getSelectedIndex());
+    }
+
+    private CompressionConfig.OutputFormat getSelectedOutputFormat() {
+        return formatForIndex(formatSegmentedControl.getSelectedIndex());
+    }
+
+    private int getSelectedCustomColors() {
+        int idx = colorSegmentedControl.getSelectedIndex();
+        return (idx >= 0 && idx < COLOR_OPTIONS.length) ? COLOR_OPTIONS[idx] : 256;
+    }
+
+    private CompressionConfig buildCurrentConfig() {
+        CompressionConfig.Preset p = getSelectedPreset();
+        CompressionConfig base = (p == CompressionConfig.Preset.CUSTOM)
+                ? CompressionConfig.custom(
+                Math.round(sliderMinQuality.getValue()),
+                Math.round(sliderMaxQuality.getValue()),
+                getSelectedCustomColors(),
+                switchDithering.isChecked())
+                : CompressionConfig.forPreset(p);
+
+        return base.withToolbox(
+                getSelectedOutputFormat(),
+                customTargetKb > 0 ? customTargetKb * 1024 : 0,
+                RESIZE_OPTIONS[resizeSegmentedControl.getSelectedIndex()],
+                switchTrimTransparent.isChecked(),
+                TRIM_MARGIN_OPTIONS[trimMarginSegmentedControl.getSelectedIndex()],
+                switchUltraCompress.isChecked(),
+                switchStripMetadata.isChecked()
+        );
+    }
+
+    private void updatePresetUi(boolean animate) {
+        CompressionConfig.Preset p = getSelectedPreset();
+        boolean isCustom = (p == CompressionConfig.Preset.CUSTOM);
+
+        if (isCustom != customPanelWasVisible) {
+            customPanelWasVisible = isCustom;
+            if (animate && isAnimationsEnabled()) {
+                AutoTransition transition = new AutoTransition();
+                transition.setDuration(200L);
+                TransitionManager.beginDelayedTransition(workspaceContent, transition);
             }
-        });
-        fnDialogConfirm = (Button) fnDialog.findViewById(R.id.fnDialogConfirm);
-        fnDialogConfirm.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if((fnEdit.getText().toString().indexOf(".png") == (fnEdit.getText().toString().length()-4)) && fnEdit.getText().toString().length() != 3){
-                    imageName = fnEdit.getText().toString();
-                }
-                else if(fnEdit.getText().toString().length() == 3){
-                    imageName = fnEdit.getText().toString() + ".png";
-                }
-                else if(fnEdit.getText().toString().length() < 1){
-                    imageName = input.getName();
-                }
-                else{
-                    imageName = fnEdit.getText().toString() + ".png";
-                }
-                Log.d("imageName", imageName);
-                fnDialog.dismiss();
-                execQuantTask();
+            customControlsContainer.setVisibility(isCustom ? View.VISIBLE : View.GONE);
+        }
+
+        int maxQ = Math.round(sliderMaxQuality.getValue());
+        int minQ = Math.round(sliderMinQuality.getValue());
+        int colors = getSelectedCustomColors();
+        boolean dither = switchDithering.isChecked();
+
+        tvMaxQualityLabel.setText(getString(R.string.label_max_quality, maxQ));
+        tvMinQualityLabel.setText(getString(R.string.label_min_quality, minQ));
+        tvMaxColorsLabel.setText(getString(R.string.label_max_colors, colors));
+
+        if (p == CompressionConfig.Preset.HIGH) {
+            tvPresetBadge.setText(R.string.preset_badge_high);
+            tvPresetDescription.setText(R.string.preset_desc_high);
+        } else if (p == CompressionConfig.Preset.COMPACT) {
+            tvPresetBadge.setText(R.string.preset_badge_compact);
+            tvPresetDescription.setText(R.string.preset_desc_compact);
+        } else if (p == CompressionConfig.Preset.CUSTOM) {
+            tvPresetBadge.setText(getString(R.string.preset_badge_custom, maxQ, colors));
+            String ditherLabel = getString(dither ? R.string.dither_on : R.string.dither_off);
+            tvPresetDescription.setText(getString(R.string.preset_desc_custom, minQ, maxQ, colors, ditherLabel));
+        } else {
+            tvPresetBadge.setText(R.string.preset_badge_balanced);
+            tvPresetDescription.setText(R.string.preset_desc_balanced);
+        }
+    }
+
+    @Nullable
+    private Uri getCustomTreeUri() {
+        String raw = prefs.getString(KEY_CUSTOM_TREE_URI, null);
+        return raw != null ? Uri.parse(raw) : null;
+    }
+
+    private void updateOutputFolderUi() {
+        Uri treeUri = getCustomTreeUri();
+        if (treeUri == null) {
+            tvOutputFolder.setText(R.string.output_folder_default);
+            btnResetFolder.setVisibility(View.GONE);
+        } else {
+            String label = PngStorageManager.resolveCustomFolderLabel(this, treeUri);
+            tvOutputFolder.setText(getString(R.string.output_folder_custom, label));
+            btnResetFolder.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void launchImagePicker() {
+        if (session.isRunning()) {
+            return;
+        }
+        pickImagesLauncher.launch(new String[]{"image/png", "image/jpeg", "image/webp", "image/*"});
+    }
+
+    private void launchImportFolderPicker() {
+        if (session.isRunning()) {
+            return;
+        }
+        pickImportFolderLauncher.launch(null);
+    }
+
+    private void importFromFolderTree(Uri treeUri) {
+        if (session.isRunning()) {
+            return;
+        }
+        showSnackbar(getString(R.string.msg_folder_scanning));
+        ioExecutor.execute(() -> {
+            List<Uri> found = PngStorageManager.scanFolderImageUris(getApplicationContext(), treeUri, 200);
+            if (found.isEmpty()) {
+                runOnUiThread(() -> showSnackbar(getString(R.string.msg_folder_empty)));
+                return;
             }
+            runOnUiThread(() -> importSelectedUris(found));
         });
-        fnDialog.show();
+    }
+
+    private void handleIncomingIntent(@Nullable Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String action = intent.getAction();
+        List<Uri> sharedUris = new ArrayList<>();
+        if (Intent.ACTION_SEND.equals(action)) {
+            Uri single = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (single != null) {
+                sharedUris.add(single);
+            }
+        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if (list != null) {
+                sharedUris.addAll(list);
+            } else if (intent.getClipData() != null) {
+                ClipData cd = intent.getClipData();
+                for (int i = 0; i < cd.getItemCount(); i++) {
+                    Uri u = cd.getItemAt(i).getUri();
+                    if (u != null) {
+                        sharedUris.add(u);
+                    }
+                }
+            }
+        }
+        if (!sharedUris.isEmpty()) {
+            importSelectedUris(sharedUris);
+            intent.setAction(null);
+        }
+    }
+
+    private void importSelectedUris(List<Uri> uris) {
+        if (session.isRunning()) {
+            return;
+        }
+        ioExecutor.execute(() -> {
+            List<PngTaskItem> valid = new ArrayList<>();
+            int rejected = 0;
+            for (Uri uri : uris) {
+                PngTaskItem item = PngStorageManager.stageInputUri(getApplicationContext(), uri);
+                if (item != null) {
+                    valid.add(item);
+                } else {
+                    rejected++;
+                }
+            }
+            final int rejectedCount = rejected;
+            runOnUiThread(() -> {
+                if (!valid.isEmpty()) {
+                    session.addItems(valid);
+                    if (rejectedCount > 0) {
+                        showSnackbar(getString(R.string.msg_not_png_some, rejectedCount, valid.size()));
+                    }
+                } else if (rejectedCount > 0) {
+                    showSnackbar(getString(R.string.msg_not_png_single));
+                } else {
+                    showSnackbar(getString(R.string.msg_read_failed));
+                }
+            });
+        });
+    }
+
+    private void triggerCompressionStart() {
+        List<PngTaskItem> items = session.getItemsSnapshot();
+        if (items.isEmpty()) {
+            showSnackbar(getString(R.string.msg_select_image_first));
+            return;
+        }
+        if (items.size() == 1 && switchAskFilename.isChecked()) {
+            showFilenameDialog(items.get(0));
+        } else {
+            checkLegacyPermissionAndStart(null);
+        }
+    }
+
+    private void showFilenameDialog(PngTaskItem item) {
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_filename, null);
+        TextInputLayout til = view.findViewById(R.id.tilFilename);
+        TextInputEditText et = view.findViewById(R.id.etFilename);
+        String ext = getSelectedOutputFormat().extension;
+        String suggested = PngFormatUtils.normalizeOutputFileName(item.originalName, "atomized", ext);
+        et.setText(suggested);
+        if (suggested.endsWith(ext) && suggested.length() > ext.length()) {
+            et.setSelection(0, suggested.length() - ext.length());
+        }
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.nameFile)
+                .setView(view)
+                .setNegativeButton(R.string.cancelText, null)
+                .setPositiveButton(R.string.confirmText, null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(btn -> {
+            String entered = et.getText() != null ? et.getText().toString().trim() : "";
+            if (entered.isEmpty()) {
+                til.setError(getString(R.string.name_empty_error));
+                return;
+            }
+            if (PngFormatUtils.hasIllegalPathChars(entered)) {
+                til.setError(getString(R.string.name_invalid_error));
+                return;
+            }
+            til.setError(null);
+            dialog.dismiss();
+            checkLegacyPermissionAndStart(PngFormatUtils.normalizeOutputFileName(entered, item.originalName, ext));
+        }));
+        dialog.show();
+    }
+
+    private void checkLegacyPermissionAndStart(@Nullable String singleOverrideName) {
+        Uri customTree = getCustomTreeUri();
+        if (customTree == null && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED) {
+                pendingSingleOverrideName = singleOverrideName;
+                showSnackbar(getString(R.string.msg_permission_storage_needed));
+                legacyWritePermLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+                return;
+            }
+        }
+        proceedCompressionAfterPermission(singleOverrideName);
+    }
+
+    private void proceedCompressionAfterPermission(@Nullable String singleOverrideName) {
+        pendingSingleOverrideName = null;
+        CompressionConfig config = buildCurrentConfig();
+        session.startCompression(getApplicationContext(), config, singleOverrideName, getCustomTreeUri());
     }
 
     @Override
-    public boolean onCreateOptionsMenu(Menu menu) {
-        getMenuInflater().inflate(R.menu.menu_main, menu);
-        return true;
+    public void onSessionChanged() {
+        renderSessionState();
     }
 
     @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        switch(item.getItemId()){
-            case R.id.menu_aboutlink:
-                Intent i = new Intent(this, AboutActivity.class);
-                startActivity(i);
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+    public void onBatchFinished(CompressionSession.RunSummary summary) {
+        // onSessionChanged() already renders final state immediately before onBatchFinished()
+        if (summary.cancelled) {
+            showSnackbar(getString(R.string.result_cancelled, summary.doneCount));
+        } else if (summary.doneCount == 0 && summary.skippedCount > 0 && summary.failedCount == 0) {
+            List<PngTaskItem> items = session.getItemsSnapshot();
+            long bytes = items.isEmpty() ? 0L : items.get(0).originalBytes;
+            showSnackbar(getString(R.string.result_skipped_larger,
+                    PngFormatUtils.formatFileSize(bytes, AppLocaleHelper.getSystemResolvedLocale())));
+        } else if (summary.doneCount == 0 && summary.failedCount > 0) {
+            List<PngTaskItem> items = session.getItemsSnapshot();
+            if (!items.isEmpty()) {
+                PngTaskItem first = items.get(0);
+                if (first.errorCode == NativePngQuant.ERR_QUALITY_TOO_LOW) {
+                    showSnackbar(getString(R.string.msg_quality_too_low, buildCurrentConfig().minQuality));
+                } else {
+                    showSnackbar(getString(R.string.msg_native_failed, first.errorCode,
+                            first.errorDetail != null ? first.errorDetail : ""));
+                }
+            }
         }
+    }
+
+    private void renderSessionState() {
+        List<PngTaskItem> items = session.getItemsSnapshot();
+        boolean running = session.isRunning();
+        Locale loc = AppLocaleHelper.getSystemResolvedLocale();
+        CompressionConfig.OutputFormat selectedOutFmt = getSelectedOutputFormat();
+
+        // 1. Stage visibility (empty / single / batch)
+        if (items.isEmpty()) {
+            emptyStageContainer.setVisibility(View.VISIBLE);
+            singleStageContainer.setVisibility(View.GONE);
+            batchStageContainer.setVisibility(View.GONE);
+            loadedSinglePreviewId = -1L;
+        } else if (items.size() == 1) {
+            emptyStageContainer.setVisibility(View.GONE);
+            singleStageContainer.setVisibility(View.VISIBLE);
+            batchStageContainer.setVisibility(View.GONE);
+
+            PngTaskItem only = items.get(0);
+            tvSingleName.setText(only.originalName);
+            String sizeStr = PngFormatUtils.formatFileSize(only.originalBytes, loc);
+            String targetFmtBadge = selectedOutFmt == CompressionConfig.OutputFormat.PNG ? "PNG" : "WebP";
+            if (only.sourceFormat != PngFormatUtils.SourceFormat.PNG || selectedOutFmt != CompressionConfig.OutputFormat.PNG) {
+                tvSingleMeta.setText(getString(R.string.selected_single_meta_convert,
+                        only.sourceFormat.badge, targetFmtBadge, only.width, only.height, sizeStr));
+            } else {
+                String alphaLabel = getString(only.hasAlpha ? R.string.badge_has_alpha : R.string.badge_opaque);
+                tvSingleMeta.setText(getString(R.string.selected_single_meta, only.width, only.height, sizeStr, alphaLabel));
+            }
+
+            int dotColor = ContextCompat.getColor(this,
+                    only.hasAlpha ? R.color.atom_success : R.color.atom_text_muted);
+            ViewCompat.setBackgroundTintList(viewAlphaDot, ColorStateList.valueOf(dotColor));
+
+            if (loadedSinglePreviewId != only.id) {
+                loadedSinglePreviewId = only.id;
+                final long targetId = only.id;
+                final String path = only.cachedInputPath;
+                ioExecutor.execute(() -> {
+                    Bitmap bmp = PngStorageManager.decodePreviewBitmap(path, 1080, 720);
+                    runOnUiThread(() -> {
+                        if (loadedSinglePreviewId == targetId && bmp != null) {
+                            imgSinglePreview.setImageBitmap(bmp);
+                        }
+                    });
+                });
+            }
+            findViewById(R.id.btnSingleAddMore).setEnabled(!running);
+            findViewById(R.id.btnSingleClear).setEnabled(!running);
+        } else {
+            emptyStageContainer.setVisibility(View.GONE);
+            singleStageContainer.setVisibility(View.GONE);
+            batchStageContainer.setVisibility(View.VISIBLE);
+
+            long totalBytes = 0L;
+            for (PngTaskItem item : items) {
+                totalBytes += item.originalBytes;
+            }
+            tvBatchSummary.setText(getString(R.string.selected_batch_summary,
+                    items.size(), PngFormatUtils.formatFileSize(totalBytes, loc)));
+            queueAdapter.submit(items, running);
+            findViewById(R.id.btnBatchFolder).setEnabled(!running);
+            findViewById(R.id.btnBatchAddMore).setEnabled(!running);
+            findViewById(R.id.btnBatchClear).setEnabled(!running);
+        }
+
+        // 2. Result summary & palette telemetry card
+        CompressionSession.RunSummary summary = session.getLastSummary();
+        boolean showResult = (!running && summary != null);
+        if (showResult) {
+            boolean newlyShown = !resultCardWasVisible;
+            resultCardWasVisible = true;
+            cardResult.setVisibility(View.VISIBLE);
+            if (newlyShown && isAnimationsEnabled()) {
+                cardResult.animate().cancel();
+                cardResult.setAlpha(0f);
+                cardResult.setTranslationY(-8f * getResources().getDisplayMetrics().density);
+                cardResult.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(220L)
+                        .setInterpolator(new DecelerateInterpolator(1.5f))
+                        .start();
+            } else if (!isAnimationsEnabled()) {
+                cardResult.animate().cancel();
+                cardResult.setAlpha(1f);
+                cardResult.setTranslationY(0f);
+            }
+
+            if (summary.doneCount > 0) {
+                int successColor = ContextCompat.getColor(this, R.color.atom_success);
+                cardResult.setStrokeColor(successColor);
+                tvResultTitle.setTextColor(successColor);
+
+                String origStr = PngFormatUtils.formatFileSize(summary.totalOriginalBytes, loc);
+                String compStr = PngFormatUtils.formatFileSize(summary.totalCompressedBytes, loc);
+                long savedBytes = Math.max(0L, summary.totalOriginalBytes - summary.totalCompressedBytes);
+                String savedStr = PngFormatUtils.formatFileSize(savedBytes, loc);
+                double pct = PngFormatUtils.calculateSavingsPercent(summary.totalOriginalBytes, summary.totalCompressedBytes);
+
+                PngTaskItem firstDone = null;
+                for (PngTaskItem it : items) {
+                    if (it.status == PngTaskItem.Status.DONE) {
+                        firstDone = it;
+                        break;
+                    }
+                }
+
+                if (summary.totalCount == 1 && firstDone != null) {
+                    tvResultTitle.setText(R.string.result_card_title);
+                    tvResultSavings.setText(getString(R.string.result_saved_bytes, origStr, compStr, savedStr, pct));
+
+                    // Show genuine quantized palette swatch bar + Braun technical telemetry
+                    resultSwatchBar.setSwatchColors(firstDone.topSwatchColors);
+                    StringBuilder tele = new StringBuilder();
+                    if (firstDone.outputFormat == CompressionConfig.OutputFormat.PNG && firstDone.actualColorCount > 0) {
+                        tele.append(getString(R.string.result_telemetry_png,
+                                firstDone.actualColorCount, firstDone.quantizationQuality, firstDone.durationMs));
+                    } else {
+                        tele.append(getString(R.string.result_telemetry_webp,
+                                firstDone.quantizationQuality, firstDone.durationMs));
+                    }
+                    if (firstDone.outputWidth > 0 && (firstDone.outputWidth != firstDone.width || firstDone.outputHeight != firstDone.height)) {
+                        tele.append(getString(R.string.result_telemetry_dims,
+                                firstDone.width, firstDone.height, firstDone.outputWidth, firstDone.outputHeight));
+                    }
+                    tvResultTelemetry.setText(tele.toString());
+                    tvResultTelemetry.setVisibility(View.VISIBLE);
+
+                    String savedLine = getString(R.string.result_saved_to,
+                            summary.lastLocationLabel != null ? summary.lastLocationLabel : "Pictures/Atomize");
+                    if (firstDone.targetUnreachable && customTargetKb > 0) {
+                        String cap = PngFormatUtils.formatFileSize((long) customTargetKb * 1024L, loc);
+                        savedLine = savedLine + "\n" + getString(R.string.result_target_unreachable, cap);
+                    }
+                    tvResultDetail.setText(savedLine);
+                } else {
+                    tvResultTitle.setText(getString(R.string.result_card_batch_title, summary.doneCount));
+                    tvResultSavings.setText(getString(R.string.result_batch_totals, origStr, compStr, savedStr, pct));
+                    if (firstDone != null && firstDone.topSwatchColors != null && firstDone.topSwatchColors.length > 0) {
+                        resultSwatchBar.setSwatchColors(firstDone.topSwatchColors);
+                    } else {
+                        resultSwatchBar.setVisibility(View.GONE);
+                    }
+                    tvResultTelemetry.setText(summary.totalDurationMs + " ms");
+                    tvResultTelemetry.setVisibility(View.VISIBLE);
+
+                    String breakdown = getString(R.string.result_batch_extra,
+                            summary.doneCount, summary.skippedCount, summary.failedCount);
+                    String folder = summary.lastLocationLabel != null
+                            ? getString(R.string.result_saved_to, summary.lastLocationLabel)
+                            : "";
+                    String detail = folder.isEmpty() ? breakdown : breakdown + "\n" + folder;
+                    if (summary.hasTargetUnreachable && customTargetKb > 0) {
+                        String cap = PngFormatUtils.formatFileSize((long) customTargetKb * 1024L, loc);
+                        detail = detail + "\n" + getString(R.string.result_target_unreachable, cap);
+                    }
+                    tvResultDetail.setText(detail);
+                }
+
+                boolean hasComparable = firstDone != null && firstDone.cachedOutputPath != null;
+                tvResultSavings.setVisibility(View.VISIBLE);
+                btnResultCompare.setVisibility(hasComparable ? View.VISIBLE : View.GONE);
+                btnResultZipShare.setVisibility(summary.doneCount >= 2 ? View.VISIBLE : View.GONE);
+                btnResultShare.setVisibility(View.VISIBLE);
+            } else if (summary.cancelled) {
+                int warnColor = ContextCompat.getColor(this, R.color.atom_warning);
+                cardResult.setStrokeColor(warnColor);
+                tvResultTitle.setTextColor(warnColor);
+                tvResultTitle.setText(R.string.result_card_cancelled_title);
+                tvResultSavings.setVisibility(View.GONE);
+                resultSwatchBar.setVisibility(View.GONE);
+                tvResultTelemetry.setVisibility(View.GONE);
+                tvResultDetail.setText(getString(R.string.result_cancelled, summary.doneCount));
+                btnResultCompare.setVisibility(View.GONE);
+                btnResultZipShare.setVisibility(View.GONE);
+                btnResultShare.setVisibility(View.GONE);
+            } else if (summary.skippedCount > 0 && summary.failedCount == 0) {
+                int warnColor = ContextCompat.getColor(this, R.color.atom_warning);
+                cardResult.setStrokeColor(warnColor);
+                tvResultTitle.setTextColor(warnColor);
+                tvResultTitle.setText(R.string.result_card_skipped_title);
+                tvResultSavings.setVisibility(View.GONE);
+                resultSwatchBar.setVisibility(View.GONE);
+                tvResultTelemetry.setVisibility(View.GONE);
+                long bytes = items.isEmpty() ? 0L : items.get(0).originalBytes;
+                tvResultDetail.setText(getString(R.string.result_skipped_larger,
+                        PngFormatUtils.formatFileSize(bytes, loc)));
+                btnResultCompare.setVisibility(View.GONE);
+                btnResultZipShare.setVisibility(View.GONE);
+                btnResultShare.setVisibility(View.GONE);
+            } else {
+                int errColor = ContextCompat.getColor(this, R.color.atom_error);
+                cardResult.setStrokeColor(errColor);
+                tvResultTitle.setTextColor(errColor);
+                tvResultTitle.setText(R.string.result_card_failed_title);
+                tvResultSavings.setVisibility(View.GONE);
+                resultSwatchBar.setVisibility(View.GONE);
+                tvResultTelemetry.setVisibility(View.GONE);
+                String reason = "";
+                if (!items.isEmpty()) {
+                    PngTaskItem first = items.get(0);
+                    if (first.errorCode == NativePngQuant.ERR_QUALITY_TOO_LOW) {
+                        reason = getString(R.string.msg_quality_too_low, buildCurrentConfig().minQuality);
+                    } else {
+                        reason = getString(R.string.msg_native_failed, first.errorCode,
+                                first.errorDetail != null ? first.errorDetail : "");
+                    }
+                }
+                tvResultDetail.setText(reason);
+                btnResultCompare.setVisibility(View.GONE);
+                btnResultZipShare.setVisibility(View.GONE);
+                btnResultShare.setVisibility(View.GONE);
+            }
+        } else {
+            resultCardWasVisible = false;
+            cardResult.animate().cancel();
+            cardResult.setAlpha(1f);
+            cardResult.setTranslationY(0f);
+            cardResult.setVisibility(View.GONE);
+        }
+
+        // 3. Controls enabled state while running
+        setControlsEnabled(!running);
+
+        // 4. Bottom primary action vs running progress bar
+        if (running) {
+            btnPrimaryAction.setVisibility(View.GONE);
+            runningBarContainer.setVisibility(View.VISIBLE);
+
+            int idx = Math.max(0, Math.min(items.size() - 1, session.getCurrentIndex()));
+            int pct = session.getCurrentItemPercent();
+            String currentName = items.isEmpty() ? "" : items.get(idx).originalName;
+            if (items.size() <= 1) {
+                tvProgressLabel.setText(getString(R.string.progress_single, currentName, pct));
+                progressLinear.setProgress(pct);
+            } else {
+                tvProgressLabel.setText(getString(R.string.progress_batch, idx + 1, items.size(), currentName, pct));
+                int overall = ((idx * 100) + pct) / items.size();
+                progressLinear.setProgress(overall);
+            }
+            boolean cancelling = session.isCancelRequested();
+            btnCancelRun.setEnabled(!cancelling);
+            btnCancelRun.setText(cancelling ? R.string.cancelling_text : R.string.cancelText);
+        } else {
+            runningBarContainer.setVisibility(View.GONE);
+            btnPrimaryAction.setVisibility(View.VISIBLE);
+            if (items.isEmpty()) {
+                btnPrimaryAction.setText(R.string.select_photo);
+            } else if (items.size() == 1) {
+                if (selectedOutFmt == CompressionConfig.OutputFormat.PNG) {
+                    btnPrimaryAction.setText(R.string.atomize_single_cta_png);
+                } else {
+                    btnPrimaryAction.setText(R.string.atomize_single_cta_webp);
+                }
+            } else {
+                btnPrimaryAction.setText(getString(R.string.atomize_batch_cta, items.size()));
+            }
+        }
+    }
+
+    private void setControlsEnabled(boolean enabled) {
+        presetSegmentedControl.setEnabled(enabled);
+        sliderMaxQuality.setEnabled(enabled);
+        sliderMinQuality.setEnabled(enabled);
+        colorSegmentedControl.setEnabled(enabled);
+        switchDithering.setEnabled(enabled);
+        targetSizeSegmentedControl.setEnabled(enabled);
+        btnTargetCustomKb.setEnabled(enabled);
+        formatSegmentedControl.setEnabled(enabled);
+        resizeSegmentedControl.setEnabled(enabled);
+        switchTrimTransparent.setEnabled(enabled);
+        trimMarginSegmentedControl.setEnabled(enabled);
+        switchUltraCompress.setEnabled(enabled);
+        switchStripMetadata.setEnabled(enabled);
+        btnChangeFolder.setEnabled(enabled);
+        btnResetFolder.setEnabled(enabled);
+        switchAskFilename.setEnabled(enabled);
+    }
+
+    private boolean isAnimationsEnabled() {
+        try {
+            float scale = Settings.Global.getFloat(
+                    getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f
+            );
+            return scale > 0f;
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private void showCompareDialog(PngTaskItem item) {
+        if (item.cachedOutputPath == null) {
+            return;
+        }
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_compare, null);
+        TextView tvOrig = dialogView.findViewById(R.id.tvCompareOriginal);
+        TextView tvComp = dialogView.findViewById(R.id.tvCompareCompressed);
+        CompareImageView compareView = dialogView.findViewById(R.id.compareImageView);
+        TactileSegmentedControl backdropCtrl = dialogView.findViewById(R.id.compareBackdropControl);
+        MaterialButton btnResetZoom = dialogView.findViewById(R.id.btnCompareResetZoom);
+
+        backdropCtrl.setShowLedDot(false);
+        backdropCtrl.setSegments(new String[]{
+                getString(R.string.preview_backdrop_checker),
+                getString(R.string.preview_backdrop_dark),
+                getString(R.string.preview_backdrop_light)
+        });
+        backdropCtrl.setSelectedIndex(backdropMode, false, false);
+        compareView.setBackdropMode(backdropMode);
+        backdropCtrl.setOnSegmentSelectedListener((idx, fromUser) -> compareView.setBackdropMode(idx));
+        btnResetZoom.setOnClickListener(v -> compareView.resetZoom());
+
+        Locale loc = AppLocaleHelper.getSystemResolvedLocale();
+        String origStr = PngFormatUtils.formatFileSize(item.originalBytes, loc);
+        String compStr = PngFormatUtils.formatFileSize(item.compressedBytes, loc);
+        double pct = PngFormatUtils.calculateSavingsPercent(item.originalBytes, item.compressedBytes);
+
+        tvOrig.setText(getString(R.string.compare_original_label, origStr));
+        tvComp.setText(getString(R.string.compare_compressed_label, compStr, pct));
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.compare_dialog_title)
+                .setView(dialogView)
+                .setPositiveButton(R.string.confirmText, null)
+                .create();
+        dialog.show();
+
+        ioExecutor.execute(() -> {
+            // Higher resolution decode so 5x pinch loupe stays razor sharp
+            Bitmap before = PngStorageManager.decodePreviewBitmap(item.cachedInputPath, 2048, 2048);
+            Bitmap after = PngStorageManager.decodePreviewBitmap(item.cachedOutputPath, 2048, 2048);
+            runOnUiThread(() -> {
+                if (dialog.isShowing()) {
+                    compareView.setBitmaps(before, after, item.trimmedNormalizedRect);
+                }
+            });
+        });
+    }
+
+    private void shareBatchAsZip() {
+        List<PngTaskItem> snapshot = session.getItemsSnapshot();
+        ioExecutor.execute(() -> {
+            try {
+                Uri zipUri = PngStorageManager.createBatchZipShareUri(getApplicationContext(), snapshot);
+                runOnUiThread(() -> {
+                    if (zipUri == null) {
+                        showSnackbar(getString(R.string.msg_share_no_app));
+                        return;
+                    }
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("application/zip");
+                    intent.putExtra(Intent.EXTRA_STREAM, zipUri);
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        startActivity(Intent.createChooser(intent, getString(R.string.msg_share_zip_title)));
+                    } catch (Exception e) {
+                        showSnackbar(getString(R.string.msg_share_no_app));
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> showSnackbar(getString(R.string.msg_zip_failed,
+                        e.getMessage() != null ? e.getMessage() : "")));
+            }
+        });
+    }
+
+    private void shareCompletedResults() {
+        ArrayList<Uri> uris = new ArrayList<>();
+        boolean anyWebp = false;
+        boolean anyPng = false;
+        for (PngTaskItem item : session.getItemsSnapshot()) {
+            if (item.status == PngTaskItem.Status.DONE) {
+                Uri shareUri = PngStorageManager.getShareableUri(this, item);
+                if (shareUri != null) {
+                    uris.add(shareUri);
+                    if (item.outputFormat == CompressionConfig.OutputFormat.PNG) anyPng = true;
+                    else anyWebp = true;
+                }
+            }
+        }
+        if (uris.isEmpty()) {
+            return;
+        }
+        String mime = (anyPng && anyWebp) ? "image/*" : (anyWebp ? "image/webp" : "image/png");
+        Intent shareIntent;
+        if (uris.size() == 1) {
+            shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType(mime);
+            shareIntent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        } else {
+            shareIntent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            shareIntent.setType(mime);
+            shareIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        }
+        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.msg_share_chooser_title)));
+        } catch (Exception e) {
+            showSnackbar(getString(R.string.msg_share_no_app));
+        }
+    }
+
+    private void showSnackbar(String message) {
+        Snackbar.make(rootContainer, message, Snackbar.LENGTH_LONG)
+                .setAnchorView(R.id.bottomActionBar)
+                .show();
     }
 }

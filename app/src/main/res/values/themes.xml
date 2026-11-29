@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Atomize" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/atom_accent</item>
+        <item name="colorOnPrimary">@color/atom_on_accent</item>
+        <item name="colorPrimaryContainer">@color/atom_accent_container</item>
+        <item name="colorOnPrimaryContainer">@color/atom_on_accent_container</item>
+        <item name="colorSecondary">@color/atom_accent</item>
+        <item name="colorOnSecondary">@color/atom_on_accent</item>
+        <item name="colorSecondaryContainer">@color/atom_surface_variant</item>
+        <item name="colorOnSecondaryContainer">@color/atom_text_primary</item>
+        <item name="colorSurface">@color/atom_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/atom_surface</item>
+        <item name="colorSurfaceVariant">@color/atom_surface_variant</item>
+        <item name="colorOnSurface">@color/atom_text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/atom_text_secondary</item>
+        <item name="colorOutline">@color/atom_outline</item>
+        <item name="colorOutlineVariant">@color/atom_outline</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:colorBackground">@color/atom_bg</item>
+        <item name="android:windowBackground">@color/atom_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Atomize.Dialog</item>
+        <item name="materialSwitchStyle">@style/Widget.Atomize.BraunSwitch</item>
+    </style>
+
+    <style name="Widget.Atomize.BraunSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="trackTint">@color/selector_switch_track</item>
+        <item name="thumbTint">@color/selector_switch_thumb</item>
+        <item name="trackDecorationTint">@color/selector_switch_stroke</item>
+    </style>
+
+    <style name="ThemeOverlay.Atomize.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/atom_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/atom_surface</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="alertDialogStyle">@style/MaterialAlertDialog.Atomize</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Atomize.Dialog</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Atomize.DialogButton.Positive</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Atomize.DialogButton.Neutral</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Atomize.DialogButton.Neutral</item>
+    </style>
+
+    <style name="MaterialAlertDialog.Atomize" parent="MaterialAlertDialog.Material3">
+        <item name="background">@drawable/bg_braun_dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.Atomize.Dialog" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="Widget.Atomize.DialogButton.Positive" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/atom_accent</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.Atomize.DialogButton.Neutral" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/atom_text_secondary</item>
+    </style>
+
+    <!-- Tactile mechanical outline key (添加 / 清空 / 更改) -->
+    <style name="Widget.Atomize.BraunOutlineButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">34dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:textColor">@color/atom_text_primary</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="backgroundTint">@color/atom_surface</item>
+        <item name="strokeColor">@color/atom_outline_strong</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">7dp</item>
+        <item name="rippleColor">@color/atom_surface_variant</item>
+    </style>
+</resources>

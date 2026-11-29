@@ -1,0 +1,57 @@
+{
+  "styleDirection": "Braun Precision Instrument / Tactile Horology (Style B)",
+  "masterReference": "atomize_home_style_b_clean_1795912398823.jpg",
+  "fontCompliance": "Android system Noto Sans CJK / Roboto; bundled NotoSansSC-VF.ttf (SIL OFL 1.1)",
+  "motion": [
+    {
+      "id": "preset-rocker-glide",
+      "component": "TactileSegmentedControl",
+      "trigger": "点击压缩档位机械按键（高质量 / 均衡 / 极限 / 自定义）",
+      "properties": ["thumb.x", "ledDot.alpha", "label.textColor"],
+      "durationMs": 200,
+      "easing": "FastOutSlowInInterpolator",
+      "interruptible": true,
+      "reducedMotionFallback": "ANIMATOR_DURATION_SCALE == 0 时瞬时切换至目标档位"
+    },
+    {
+      "id": "custom-panel-reveal",
+      "component": "MainActivity.customPanel",
+      "trigger": "切换至自定义档位或切回预设档位",
+      "properties": ["alpha", "translationY", "layoutBounds"],
+      "durationMs": 220,
+      "easing": "DecelerateInterpolator(1.6f)",
+      "interruptible": true,
+      "reducedMotionFallback": "瞬时切换 VISIBLE / GONE"
+    },
+    {
+      "id": "result-card-entrance",
+      "component": "MainActivity.resultCard",
+      "trigger": "压缩完成/跳过后呈现结果摘要",
+      "properties": ["alpha", "translationY"],
+      "durationMs": 220,
+      "easing": "DecelerateInterpolator(1.5f)",
+      "interruptible": true,
+      "reducedMotionFallback": "瞬时呈现最终结果卡片"
+    },
+    {
+      "id": "viewfinder-backdrop-switch",
+      "component": "MainActivity.singlePreviewContainer",
+      "trigger": "切换棋盘格 / 浅底 / 深底背景模式",
+      "properties": ["previewSurface.alpha", "pillDot.tint"],
+      "durationMs": 150,
+      "easing": "FastOutSlowInInterpolator",
+      "interruptible": true,
+      "reducedMotionFallback": "直接刷新背景绘制"
+    },
+    {
+      "id": "tactile-press-feedback",
+      "component": "BraunCTA / BraunOutlineButton",
+      "trigger": "按下并释放主操作按钮或功能键",
+      "properties": ["scaleX", "scaleY", "drawablePressedState"],
+      "durationMs": 90,
+      "easing": "LinearOutSlowInInterpolator",
+      "interruptible": true,
+      "reducedMotionFallback": "仅切换按压色，不做缩放"
+    }
+  ]
+}

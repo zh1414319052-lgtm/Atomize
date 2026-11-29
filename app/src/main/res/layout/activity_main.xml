@@ -1,93 +1,1231 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/activity_main"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingBottom="@dimen/activity_vertical_margin"
-    android:paddingLeft="@dimen/activity_horizontal_margin"
-    android:paddingRight="@dimen/activity_horizontal_margin"
-    android:paddingTop="@dimen/activity_vertical_margin"
-    tools:context="com.wrmndfzzy.atomize.MainActivity">
+    android:background="@color/atom_bg"
+    android:orientation="vertical"
+    tools:context=".MainActivity">
 
-    <Button
-        style="?android:attr/buttonStyleSmall"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/select_photo"
-        android:id="@+id/select"
-        android:layout_marginTop="10dp"
-        android:layout_alignParentTop="true"
-        android:layout_centerHorizontal="true"
-        android:layout_alignParentStart="false"
-        android:backgroundTint="@color/colorPrimary"/>
-
-    <TextView
-        android:id="@+id/imgPath"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="10dp"
-        android:textColor="#9e9e9e"
-        android:layout_centerHorizontal="true"
-        android:textAlignment="center"
-        android:text="@string/no_image"
-        android:layout_below="@id/select" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:id="@+id/devBy"
-        android:textSize="5pt"
-        android:text="@string/devBy"
-        android:layout_alignParentBottom="true"
-        android:layout_centerHorizontal="true" />
-
-    <ProgressBar
+    <!-- Braun seamless anodized aluminum header covering status bar -->
+    <LinearLayout
+        android:id="@+id/topBarContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        style="@android:style/Widget.Material.ProgressBar.Horizontal"
-        android:indeterminate="true"
-        android:layout_above="@id/devBy"
-        android:id="@+id/progBar"
-        android:layout_marginBottom="10dp"
-        android:visibility="invisible"/>
+        android:background="@color/atom_bg"
+        android:orientation="vertical">
 
-    <Button
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/atomString"
-        android:id="@+id/atomize"
-        android:layout_centerHorizontal="true"
-        android:onClick="atomize"
-        android:backgroundTint="@color/colorPrimary"
-        android:layout_above="@id/progBar"
-        android:layout_marginBottom="10dp"/>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="12dp">
 
-    <Switch
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:id="@+id/deleteSwitch"
-        android:layout_above="@id/atomize"
-        android:layout_centerHorizontal="true"
-        android:layout_marginBottom="10dp"
-        android:checked="true"/>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerHorizontal="true"
-        android:id="@+id/deleteSwitchHint"
-        android:text="@string/delString"
-        android:layout_above="@id/deleteSwitch"
-        android:layout_margin="10dp"/>
+                <TextView
+                    android:id="@+id/tvHeaderTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="@string/app_name"
+                    android:textColor="@color/atom_text_primary"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
 
-    <ImageView
-        android:id="@+id/imgPreview"
-        android:contentDescription="@null"
+                <TextView
+                    android:id="@+id/tvHeaderSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.04"
+                    android:text="@string/app_tagline"
+                    android:textColor="@color/atom_text_secondary"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnHistory"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_braun_circle_btn"
+                android:contentDescription="@string/history_activity_label"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_history"
+                app:tint="@color/atom_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btnAbout"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_braun_circle_btn"
+                android:contentDescription="@string/menu_about_label"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_info"
+                app:tint="@color/atom_text_primary" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/atom_outline" />
+    </LinearLayout>
+
+    <!-- Scrollable precision instrument deck -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/workspaceContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp">
+
+            <!-- Result Summary & Palette Telemetry Card (visible after compression completes) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardResult"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/atom_surface"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/atom_success"
+                app:strokeWidth="1.25dp"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/tvResultTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/result_card_title"
+                        android:textColor="@color/atom_success"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvResultSavings"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/atom_text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        tools:text="2.45 MB → 684 KB（节省 1.78 MB，-72.1%）" />
+
+                    <!-- Genuine quantized dominant palette swatch bar -->
+                    <com.wrmndfzzy.atomize.ui.PaletteSwatchBarView
+                        android:id="@+id/resultSwatchBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="10dp"
+                        android:layout_marginTop="8dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvResultTelemetry"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:fontFeatureSettings="tnum"
+                        android:textColor="@color/atom_text_secondary"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        tools:text="调色板 184 色 · 评估画质 82 · 耗时 142 ms" />
+
+                    <TextView
+                        android:id="@+id/tvResultDetail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:textColor="@color/atom_text_secondary"
+                        android:textSize="12.5sp"
+                        tools:text="已保存至 Pictures/Atomize/poster.png" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="start|center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnResultCompare"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="8dp"
+                                android:text="@string/action_compare"
+                                android:textColor="@color/atom_accent"
+                                app:icon="@drawable/ic_compare"
+                                app:iconPadding="6dp"
+                                app:iconSize="16dp"
+                                app:iconTint="@color/atom_accent"
+                                app:strokeColor="@color/atom_accent" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnResultZipShare"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="8dp"
+                                android:text="@string/action_share_zip"
+                                android:visibility="gone"
+                                app:icon="@drawable/ic_zip"
+                                app:iconPadding="6dp"
+                                app:iconSize="16dp"
+                                app:iconTint="@color/atom_text_primary" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnResultShare"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:layout_marginEnd="8dp"
+                                android:text="@string/action_share"
+                                app:icon="@drawable/ic_share"
+                                app:iconPadding="6dp"
+                                app:iconSize="16dp"
+                                app:iconTint="@color/atom_text_primary" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnResultReset"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="36dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:minWidth="0dp"
+                                android:paddingHorizontal="8dp"
+                                android:text="@string/action_compress_again"
+                                android:textColor="@color/atom_text_secondary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </HorizontalScrollView>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Optical Viewfinder / Queue Stage Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardStage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                app:cardBackgroundColor="@color/atom_surface"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/atom_outline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <!-- Empty optical viewfinder state -->
+                    <LinearLayout
+                        android:id="@+id/emptyStageContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/emptyViewfinderTap"
+                            android:layout_width="match_parent"
+                            android:layout_height="196dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            app:cardBackgroundColor="@color/atom_surface_variant"
+                            app:cardCornerRadius="6dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/atom_outline"
+                            app:strokeWidth="1dp">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent">
+
+                                <com.wrmndfzzy.atomize.ui.OpticalViewfinderOverlay
+                                    android:id="@+id/emptyViewfinderOverlay"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent" />
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:paddingHorizontal="20dp">
+
+                                    <ImageView
+                                        android:layout_width="52dp"
+                                        android:layout_height="52dp"
+                                        android:contentDescription="@string/app_name"
+                                        android:src="@mipmap/ic_atom" />
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="10dp"
+                                        android:gravity="center"
+                                        android:text="@string/empty_stage_title"
+                                        android:textColor="@color/atom_text_primary"
+                                        android:textSize="16sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:gravity="center"
+                                        android:lineSpacingExtra="2dp"
+                                        android:text="@string/empty_stage_subtitle"
+                                        android:textColor="@color/atom_text_secondary"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+                            </FrameLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/empty_stage_tip"
+                                android:textColor="@color/atom_text_secondary"
+                                android:textSize="11.5sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnEmptyFolder"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:layout_marginStart="8dp"
+                                android:text="@string/select_folder_cta"
+                                app:icon="@drawable/ic_folder"
+                                app:iconPadding="5dp"
+                                app:iconSize="15dp"
+                                app:iconTint="@color/atom_text_primary" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Single Image Optical Viewfinder State (Matches Style B Master) -->
+                    <LinearLayout
+                        android:id="@+id/singleStageContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="212dp"
+                            app:cardCornerRadius="6dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/atom_outline"
+                            app:strokeWidth="1dp">
+
+                            <FrameLayout
+                                android:id="@+id/singlePreviewFrame"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent">
+
+                                <ImageView
+                                    android:id="@+id/imgSinglePreview"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:contentDescription="@string/select_photo"
+                                    android:padding="10dp"
+                                    android:scaleType="fitCenter" />
+
+                                <com.wrmndfzzy.atomize.ui.OpticalViewfinderOverlay
+                                    android:id="@+id/singleViewfinderOverlay"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent" />
+
+                                <LinearLayout
+                                    android:id="@+id/btnBackdropToggle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="28dp"
+                                    android:layout_gravity="top|end"
+                                    android:layout_margin="8dp"
+                                    android:background="@drawable/bg_braun_pill"
+                                    android:clickable="true"
+                                    android:contentDescription="@string/toggle_checkerboard_cd"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="10dp">
+
+                                    <View
+                                        android:id="@+id/viewBackdropDot"
+                                        android:layout_width="7dp"
+                                        android:layout_height="7dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:background="@drawable/bg_dot_circle" />
+
+                                    <TextView
+                                        android:id="@+id/tvBackdropLabel"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:includeFontPadding="false"
+                                        android:text="@string/preview_backdrop_checker"
+                                        android:textColor="@color/atom_text_primary"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+                            </FrameLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Inline Filename + Technical Readout + Mechanical Keys (Add / Clear) -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvSingleName"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="middle"
+                                    android:includeFontPadding="false"
+                                    android:singleLine="true"
+                                    android:textColor="@color/atom_text_primary"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    tools:text="brand_badge_alpha.png" />
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <View
+                                        android:id="@+id/viewAlphaDot"
+                                        android:layout_width="7dp"
+                                        android:layout_height="7dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:background="@drawable/bg_dot_circle" />
+
+                                    <TextView
+                                        android:id="@+id/tvSingleMeta"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFeatureSettings="tnum"
+                                        android:includeFontPadding="false"
+                                        android:singleLine="true"
+                                        android:textColor="@color/atom_text_secondary"
+                                        android:textSize="12sp"
+                                        tools:text="1024 × 1024 px | 2.40 MB | 透明通道" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSingleAddMore"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="34dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_marginEnd="6dp"
+                                android:text="@string/select_more_photos" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSingleClear"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="34dp"
+                                android:text="@string/clear_selection" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Batch Queue State -->
+                    <LinearLayout
+                        android:id="@+id/batchStageContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvBatchSummary"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFeatureSettings="tnum"
+                                android:textColor="@color/atom_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold"
+                                tools:text="已选 4 张图片 · 共 6.42 MB" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnBatchFolder"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:layout_marginEnd="5dp"
+                                android:text="@string/select_folder" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnBatchAddMore"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:layout_marginEnd="5dp"
+                                android:text="@string/select_more_photos" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnBatchClear"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:text="@string/clear_selection" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@color/atom_outline" />
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvQueue"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:nestedScrollingEnabled="false" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Compression Profile & Collapsible Braun Optical Toolbox Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPreset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                app:cardBackgroundColor="@color/atom_surface"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/atom_outline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/section_compression"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPresetBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="@string/preset_badge_balanced"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <com.wrmndfzzy.atomize.ui.TactileSegmentedControl
+                        android:id="@+id/presetSegmentedControl"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="10dp" />
+
+                    <TextView
+                        android:id="@+id/tvPresetDescription"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="@string/preset_desc_balanced"
+                        android:textColor="@color/atom_text_secondary"
+                        android:textSize="12.5sp" />
+
+                    <!-- Expandable custom quality parameters (when Custom preset is active) -->
+                    <LinearLayout
+                        android:id="@+id/customControlsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@color/atom_outline" />
+
+                        <TextView
+                            android:id="@+id/tvMaxQualityLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderMaxQuality"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:stepSize="5"
+                            android:value="85"
+                            android:valueFrom="30"
+                            android:valueTo="100"
+                            app:thumbColor="@color/atom_accent"
+                            app:trackColorActive="@color/atom_accent"
+                            app:trackColorInactive="@color/atom_surface_variant" />
+
+                        <TextView
+                            android:id="@+id/tvMinQualityLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderMinQuality"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:stepSize="5"
+                            android:value="0"
+                            android:valueFrom="0"
+                            android:valueTo="95"
+                            app:thumbColor="@color/atom_accent"
+                            app:trackColorActive="@color/atom_accent"
+                            app:trackColorInactive="@color/atom_surface_variant" />
+
+                        <TextView
+                            android:id="@+id/tvMaxColorsLabel"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="13sp" />
+
+                        <com.wrmndfzzy.atomize.ui.TactileSegmentedControl
+                            android:id="@+id/colorSegmentedControl"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/label_dithering"
+                                    android:textColor="@color/atom_text_primary"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/label_dithering_hint"
+                                    android:textColor="@color/atom_text_secondary"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchDithering"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Collapsible Braun Optical Toolbox disclosure strip -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@color/atom_outline" />
+
+                    <LinearLayout
+                        android:id="@+id/rowToolboxToggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="2dp">
+
+                        <ImageView
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:layout_marginEnd="8dp"
+                            android:contentDescription="@string/toolbox_title"
+                            android:src="@drawable/ic_tune"
+                            app:tint="@color/atom_accent" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/toolbox_title"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvToolboxSummary"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="end"
+                            android:singleLine="true"
+                            android:text="@string/toolbox_summary_default"
+                            android:textColor="@color/atom_text_secondary"
+                            android:textSize="11.5sp" />
+
+                        <ImageView
+                            android:id="@+id/ivToolboxChevron"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginStart="4dp"
+                            android:contentDescription="@null"
+                            android:rotation="90"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/atom_text_secondary" />
+                    </LinearLayout>
+
+                    <!-- Expandable Optical Toolbox panel (Target Size / Format / Resize / Trim / Ultra / Metadata) -->
+                    <LinearLayout
+                        android:id="@+id/toolboxControlsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <!-- 1. Target File Size -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/toolbox_target_label"
+                                android:textColor="@color/atom_text_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTargetCustomKb"
+                                style="@style/Widget.Atomize.BraunOutlineButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="30dp"
+                                android:text="@string/toolbox_target_custom_btn"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <com.wrmndfzzy.atomize.ui.TactileSegmentedControl
+                            android:id="@+id/targetSizeSegmentedControl"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp" />
+
+                        <!-- 2. Output Format -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/toolbox_format_label"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <com.wrmndfzzy.atomize.ui.TactileSegmentedControl
+                            android:id="@+id/formatSegmentedControl"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp" />
+
+                        <!-- 3. Max Edge Proportional Resize -->
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/toolbox_resize_label"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <com.wrmndfzzy.atomize.ui.TactileSegmentedControl
+                            android:id="@+id/resizeSegmentedControl"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="10dp"
+                            android:background="@color/atom_outline" />
+
+                        <!-- 4. Trim Transparent Padding -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/toolbox_trim_label"
+                                    android:textColor="@color/atom_text_primary"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/toolbox_trim_hint"
+                                    android:textColor="@color/atom_text_secondary"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchTrimTransparent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="false" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/trimMarginContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="10dp"
+                                android:text="@string/toolbox_trim_margin_label"
+                                android:textColor="@color/atom_text_secondary"
+                                android:textSize="12sp" />
+
+                            <com.wrmndfzzy.atomize.ui.TactileSegmentedControl
+                                android:id="@+id/trimMarginSegmentedControl"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_weight="1" />
+                        </LinearLayout>
+
+                        <!-- 5. Ultra Lossless Multi-Filter Re-Squeeze -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/toolbox_ultra_label"
+                                    android:textColor="@color/atom_text_primary"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/toolbox_ultra_hint"
+                                    android:textColor="@color/atom_text_secondary"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchUltraCompress"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="false" />
+                        </LinearLayout>
+
+                        <!-- 6. Strip Hidden Metadata -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/toolbox_strip_meta_label"
+                                    android:textColor="@color/atom_text_primary"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/toolbox_strip_meta_hint"
+                                    android:textColor="@color/atom_text_secondary"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchStripMetadata"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Output & Protection Panel Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardOutput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/atom_surface"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/atom_outline"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp">
+
+                    <!-- Save location row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="21dp"
+                            android:layout_height="21dp"
+                            android:layout_marginEnd="11dp"
+                            android:contentDescription="@string/output_folder_label"
+                            android:src="@drawable/ic_folder"
+                            app:tint="@color/atom_text_primary" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:includeFontPadding="false"
+                                android:text="@string/output_folder_label"
+                                android:textColor="@color/atom_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvOutputFolder"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:ellipsize="middle"
+                                android:includeFontPadding="false"
+                                android:singleLine="true"
+                                android:text="@string/output_folder_default"
+                                android:textColor="@color/atom_text_secondary"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnChangeFolder"
+                            style="@style/Widget.Atomize.BraunOutlineButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="8dp"
+                            android:text="@string/output_folder_change" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnResetFolder"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_gravity="end"
+                        android:layout_marginTop="4dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/output_folder_reset"
+                        android:textColor="@color/atom_accent"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="9dp"
+                        android:background="@color/atom_outline" />
+
+                    <!-- Original protection promise -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="19dp"
+                            android:layout_height="19dp"
+                            android:layout_marginEnd="11dp"
+                            android:contentDescription="@string/delString"
+                            android:src="@drawable/ic_shield_check"
+                            app:tint="@color/atom_success" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/delString"
+                            android:textColor="@color/atom_text_primary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="9dp"
+                        android:background="@color/atom_outline" />
+
+                    <!-- Compact single-file filename confirmation toggle -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/conflict_ask_single"
+                            android:textColor="@color/atom_text_secondary"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switchAskFilename"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:minHeight="36dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Sticky Braun Control Deck covering navigation bar inset -->
+    <LinearLayout
+        android:id="@+id/bottomActionBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/imgPath"
-        android:layout_above="@id/deleteSwitchHint"
-        android:src="@drawable/atom_watermark"/>
+        android:background="@color/atom_bottom_bar"
+        android:orientation="vertical">
 
-</RelativeLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/atom_outline" />
+
+        <LinearLayout
+            android:id="@+id/bottomActionInner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
+
+            <!-- Tactile Braun Signal Orange CTA -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnPrimaryAction"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:background="@drawable/bg_braun_cta"
+                android:gravity="center"
+                android:stateListAnimator="@null"
+                android:text="@string/select_photo"
+                android:textAllCaps="false"
+                android:textColor="@color/atom_on_accent"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- Running progress & cancel bar -->
+            <LinearLayout
+                android:id="@+id/runningBarContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvProgressLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="middle"
+                        android:fontFeatureSettings="tnum"
+                        android:singleLine="true"
+                        android:textColor="@color/atom_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progressLinear"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:max="100"
+                        app:indicatorColor="@color/atom_accent"
+                        app:trackColor="@color/atom_outline"
+                        app:trackCornerRadius="3dp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCancelRun"
+                    style="@style/Widget.Atomize.BraunOutlineButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="12dp"
+                    android:text="@string/cancelText" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

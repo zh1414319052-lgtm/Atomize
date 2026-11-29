@@ -1,13 +1,26 @@
-# IntelliJ IDEA
+# IntelliJ IDEA / Android Studio
 .idea
 *.iml
 classes
 
-# Gradle
-.gradle
-build
+# Gradle & CMake native build caches
+.gradle/
+build/
+app/build/
+app/.cxx/
+.cxx/
 local.properties
 
+# Local signing material, binaries & private handoff metadata
+*.apk
+*.aab
+*.p12
+*.jks
+*.keystore
+*.dpapi
+docs/HAOKE_HANDOFF.json
+
+# Legacy upstream ignores
 *~
 ndk.bin
 android-ndk-r10e/

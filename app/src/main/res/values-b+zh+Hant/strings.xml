@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">原子化图像压缩器</string>
+    <string name="app_tagline">PNGQUANT 离线光学压缩仪</string>
+
+    <!-- Top bar & navigation -->
+    <string name="menu_about_label">关于</string>
+    <string name="aboutactivity_label">关于</string>
+    <string name="history_activity_label">压缩历史与统计</string>
+    <string name="licenseactivity_label">开源许可证</string>
+    <string name="intro_activity_label">使用指南</string>
+
+    <!-- Main screen empty & picker -->
+    <string name="select_photo">选择图片（PNG / JPG / WebP）</string>
+    <string name="select_folder">目录</string>
+    <string name="select_folder_cta">导入整文件夹</string>
+    <string name="select_more_photos">添加</string>
+    <string name="clear_selection">清空</string>
+    <string name="empty_stage_title">轻触选择图片开始离线压缩</string>
+    <string name="empty_stage_subtitle">内置原生 libimagequant 引擎量化压缩 PNG 并保留透明通道，同时兼容导入 JPG / WebP 转换输出。</string>
+    <string name="empty_stage_tip">支持单张 / 多选 / 整目录导入，也可直接从相册分享</string>
+    <string name="no_image">尚未选择图片</string>
+    <string name="selected_single_meta">%1$d × %2$d px | %3$s | %4$s</string>
+    <string name="selected_single_meta_convert">%1$s → %2$s | %3$d × %4$d px | %5$s</string>
+    <string name="selected_batch_summary">已选 %1$d 张图片 · 共 %2$s</string>
+    <string name="badge_has_alpha">透明通道</string>
+    <string name="badge_opaque">不透明</string>
+    <string name="toggle_checkerboard_cd">切换预览背景</string>
+    <string name="preview_backdrop_checker">棋盘格</string>
+    <string name="preview_backdrop_dark">深底</string>
+    <string name="preview_backdrop_light">浅底</string>
+
+    <!-- Compression settings -->
+    <string name="section_compression">压缩档位</string>
+    <string name="preset_high">高质量</string>
+    <string name="preset_balanced">均衡</string>
+    <string name="preset_compact">极限</string>
+    <string name="preset_custom">自定义</string>
+    <string name="preset_badge_high">95% · 256色</string>
+    <string name="preset_badge_balanced">82% · 256色</string>
+    <string name="preset_badge_compact">65% · 128色</string>
+    <string name="preset_badge_custom">%1$d%% · %2$d色</string>
+    <string name="preset_desc_high">目标最高画质 95% · 256 色 · 视觉几乎无损</string>
+    <string name="preset_desc_balanced">目标最高画质 82% · 256 色 · 体积与细节均衡</string>
+    <string name="preset_desc_compact">目标最高画质 65% · 128 色 · 图标与界面极限瘦身</string>
+    <string name="preset_desc_custom">画质 %1$d–%2$d%% · %3$d 色 · 抖动：%4$s</string>
+    <string name="dither_on">开启</string>
+    <string name="dither_off">关闭</string>
+    <string name="label_max_quality">目标最高画质：%1$d%%</string>
+    <string name="label_min_quality">最低画质底线：%1$d%%</string>
+    <string name="label_max_colors">最大调色板颜色数：%1$d 色</string>
+    <string name="label_dithering">Floyd-Steinberg 误差扩散抖动</string>
+    <string name="label_dithering_hint">让色彩过渡更平滑，减少色带断层</string>
+
+    <!-- Braun Optical Toolbox (collapsible inside Compression Profile card) -->
+    <string name="toolbox_title">光学工具箱</string>
+    <string name="toolbox_summary_default">清元数据 · 目标体积 / 缩放 / 去边 / WebP</string>
+    <string name="toolbox_target_label">目标体积上限（自动二分逼近）</string>
+    <string name="toolbox_target_off">不限</string>
+    <string name="toolbox_target_custom_btn">自定义 KB</string>
+    <string name="toolbox_target_custom_title">设置自定义目标体积</string>
+    <string name="toolbox_target_custom_hint">输入目标体积上限（KB，范围 10～51200）</string>
+    <string name="toolbox_target_custom_error">请输入 10 到 51200 之间的整数（KB）。</string>
+    <string name="toolbox_target_badge">≤%1$s</string>
+    <string name="toolbox_format_label">输出图像格式</string>
+    <string name="toolbox_format_png">PNG</string>
+    <string name="toolbox_format_webp_lossy">WebP</string>
+    <string name="toolbox_format_webp_lossless">无损WebP</string>
+    <string name="toolbox_resize_label">最大边长等比缩放</string>
+    <string name="toolbox_resize_orig">原尺寸</string>
+    <string name="toolbox_trim_label">裁剪四周透明留白</string>
+    <string name="toolbox_trim_hint">自动裁掉图标/贴纸外圈无用全透明像素，无损减重</string>
+    <string name="toolbox_trim_margin_label">保留安全边距</string>
+    <string name="toolbox_ultra_label">极致无损再压榨</string>
+    <string name="toolbox_ultra_hint">自动对比 5 种 PNG 滤波与 DEFLATE 策略择优，再省 5%～12%</string>
+    <string name="toolbox_strip_meta_label">剥离隐藏元数据</string>
+    <string name="toolbox_strip_meta_hint">清除 EXIF / XMP / 文本注释块，保护隐私并缩减体积</string>
+    <string name="toolbox_tag_trim">去透明边</string>
+    <string name="toolbox_tag_ultra">极致压榨</string>
+    <string name="toolbox_tag_strip">清元数据</string>
+
+    <!-- Output & safety options -->
+    <string name="section_output">保存与安全</string>
+    <string name="output_folder_label">保存位置</string>
+    <string name="output_folder_default">Pictures/Atomize</string>
+    <string name="output_folder_custom">%1$s</string>
+    <string name="output_folder_change">更改</string>
+    <string name="output_folder_reset">恢复默认 Pictures/Atomize</string>
+    <string name="output_naming_label">同名文件处理</string>
+    <string name="conflict_auto_rename">自动避重命名（安全）</string>
+    <string name="conflict_ask_single">单张保存前确认文件名</string>
+    <string name="delString">自动保护原图，不覆盖也不删除</string>
+    <string name="keep_original_hint">压缩结果保存为新文件，绝不误删或破坏原始图片</string>
+
+    <!-- Primary actions & progress -->
+    <string name="atomString">开始压缩</string>
+    <string name="atomize_single_cta">开始压缩图片</string>
+    <string name="atomize_single_cta_png">开始压缩 PNG</string>
+    <string name="atomize_single_cta_webp">开始导出 WebP</string>
+    <string name="atomize_batch_cta">批量压缩 %1$d 张图片</string>
+    <string name="cancelText">取消</string>
+    <string name="cancelling_text">正在取消…</string>
+    <string name="confirmText">确定</string>
+    <string name="progress_single">正在处理 %1$s（%2$d%%）</string>
+    <string name="progress_batch">正在处理 %1$d / %2$d · %3$s（%4$d%%）</string>
+
+    <!-- Filename dialog -->
+    <string name="nameFile">设置输出文件名</string>
+    <string name="nameHint">输入文件名（扩展名自动补全）</string>
+    <string name="name_conflict_warning">目标目录已有同名文件时，系统会自动附加编号保存，绝不覆盖或删除原文件。</string>
+    <string name="name_empty_error">文件名不能为空。</string>
+    <string name="name_invalid_error">文件名包含不支持的路径字符。</string>
+
+    <!-- Result & comparison -->
+    <string name="result_card_title">压缩完成</string>
+    <string name="result_card_batch_title">批量完成 · 已压缩 %1$d 张</string>
+    <string name="result_card_skipped_title">原图已是最优</string>
+    <string name="result_card_cancelled_title">已取消压缩</string>
+    <string name="result_card_failed_title">压缩未完成</string>
+    <string name="result_saved_bytes">%1$s → %2$s（节省 %3$s，-%4$.1f%%）</string>
+    <string name="result_batch_totals">总计 %1$s → %2$s（节省 %3$s，-%4$.1f%%）</string>
+    <string name="result_batch_extra">成功 %1$d 张 · 原图已最优 %2$d 张 · 失败 %3$d 张</string>
+    <string name="result_saved_to">已保存至 %1$s</string>
+    <string name="result_telemetry_png">调色板 %1$d 色 · 评估画质 %2$d · 耗时 %3$d ms</string>
+    <string name="result_telemetry_webp">WebP 画质 %1$d · 耗时 %2$d ms</string>
+    <string name="result_telemetry_dims"> · 尺寸 %1$d×%2$d → %3$d×%4$d</string>
+    <string name="result_target_unreachable">提示：该图复杂度高于目标上限（%1$s），已保留能达到的最小结果。</string>
+    <string name="result_skipped_larger">已跳过：原图（%1$s）本身已经足够精简，压缩后不会更小，未生成更大的文件。</string>
+    <string name="result_cancelled">已取消压缩，已完成保存的 %1$d 张文件已保留。</string>
+    <string name="action_compare">前后对比</string>
+    <string name="action_share">分享</string>
+    <string name="action_share_zip">打包 ZIP</string>
+    <string name="action_compress_again">继续压缩</string>
+    <string name="compare_dialog_title">光学前后对比检验台</string>
+    <string name="compare_original_label">原图（%1$s）</string>
+    <string name="compare_compressed_label">压缩后（%1$s，-%2$.1f%%）</string>
+    <string name="compare_reset_zoom">1×</string>
+    <string name="compare_hint">双指最高放大 5× · 双击快切放大 · 拖动橙色准线对比透明边缘</string>
+
+    <!-- History & Savings Dashboard -->
+    <string name="history_total_saved_label">离线累计释放存储空间</string>
+    <string name="history_metric_files">累计处理</string>
+    <string name="history_metric_original">原图总计</string>
+    <string name="history_metric_ratio">平均减重</string>
+    <string name="history_empty">暂无压缩记录。完成压缩后，历史记录、色卡与累计省空间统计将纯本地保存在这里。</string>
+    <string name="history_clear_cd">清空历史</string>
+    <string name="history_clear_title">清空本地压缩历史？</string>
+    <string name="history_clear_message">仅重置本地统计与记录列表，绝不会删除您相册里已保存的图片文件。</string>
+    <string name="history_share_unavailable">该历史记录对应的输出文件链接已失效或被移除。</string>
+    <string name="unit_colors_short">色</string>
+
+    <!-- Batch queue item states -->
+    <string name="status_pending">等待压缩</string>
+    <string name="status_running">处理中 %1$d%%</string>
+    <string name="status_done">%1$s → %2$s（-%3$.1f%%）</string>
+    <string name="status_skipped">原图已是最优（%1$s）</string>
+    <string name="status_cancelled">已取消</string>
+    <string name="status_failed">失败：%1$s</string>
+    <string name="remove_item_cd">移除图片</string>
+
+    <!-- Validation, permissions & error messages -->
+    <string name="msg_select_image_first">请先选择至少一张图片。</string>
+    <string name="msg_not_png_single">不支持或已损坏的文件（已按文件头魔数校验，支持 PNG / JPG / WebP）。</string>
+    <string name="msg_not_png_some">已自动跳过 %1$d 个不支持或不可读文件，已加入 %2$d 张有效图片。</string>
+    <string name="msg_folder_scanning">正在扫描目录中的支持图像…</string>
+    <string name="msg_folder_empty">所选目录中未找到有效的 PNG / JPG / WebP 图像。</string>
+    <string name="msg_read_failed">无法读取所选图片，原文件可能已被移动或删除。</string>
+    <string name="msg_save_failed">保存输出图片失败：%1$s</string>
+    <string name="msg_zip_failed">打包批量 ZIP 失败：%1$s</string>
+    <string name="msg_quality_too_low">当前图片无法满足最低画质底线（%1$d%%），可调低底线或改用「极限」。</string>
+    <string name="msg_native_failed">原生压缩引擎返回错误（代码 %1$d）：%2$s</string>
+    <string name="msg_permission_storage_needed">Android 9 及以下系统需要存储写入权限，以便将结果保存到 Pictures/Atomize。</string>
+    <string name="msg_permission_denied">未授予存储权限。您可以稍后重新授权，或改选自定义保存目录。</string>
+    <string name="msg_share_no_app">未找到可用于分享文件的外部应用。</string>
+    <string name="msg_open_browser_failed">无法调用系统默认外部浏览器打开链接。</string>
+    <string name="msg_custom_folder_set">已将输出目录设为：%1$s</string>
+    <string name="msg_custom_folder_failed">无法访问所选目录，请重新选择。</string>
+    <string name="msg_share_chooser_title">分享压缩后的图片</string>
+    <string name="msg_share_zip_title">分享批量压缩 ZIP 压缩包</string>
+
+    <!-- Intro guide (available from About, non-blocking) -->
+    <string name="intro_slide1_title">欢迎使用原子化图像压缩器</string>
+    <string name="intro_slide1_content">内置原生 pngquant / libimagequant 引擎与多策略无损再压榨，纯本地离线压缩 PNG 与 WebP 图像。</string>
+    <string name="intro_slide2_title">目标体积逼近、裁透明边与缩放</string>
+    <string name="intro_slide2_content">支持按目标体积（200KB / 500KB / 1MB / 自定义）自动二分逼近，一键裁掉四周全透明留白、限制最大边长并剥离隐藏元数据。</string>
+    <string name="intro_slide3_title">整目录批量、ZIP 打包与 5× 放大检验</string>
+    <string name="intro_slide3_content">支持整文件夹扫描导入、批量完成后一键打包 ZIP 分享，以及双指最高 5× 联动放大与三底色前后画质检验。</string>
+    <string name="intro_slide4_title">安全入库与离线减重仪表盘</string>
+    <string name="intro_slide4_content">默认自动保存至系统相册 Pictures/Atomize 或自定义目录，绝不破坏原图，并在本地记录累计节省空间与调色板色卡。</string>
+    <string name="intro_next">下一步</string>
+    <string name="intro_done">开始使用</string>
+    <string name="intro_skip">跳过</string>
+
+    <!-- Haoke v2 signed update notifications -->
+    <string name="haoke_update_check_title">检查浩科版更新</string>
+    <string name="haoke_update_check_subtitle">通过 haoke.org 进行只读 Ed25519 签名版本核验</string>
+    <string name="haoke_update_checking">正在检查浩科签名更新…</string>
+    <string name="haoke_update_dialog_title">发现浩科版新版本</string>
+    <string name="haoke_update_dialog_meta">当前 %1$s → 最新 %2$s · 签名校验通过</string>
+    <string name="haoke_update_action_download">前往下载</string>
+    <string name="haoke_update_action_later">稍后</string>
+    <string name="haoke_update_action_ignore">忽略此版本</string>
+    <string name="haoke_update_up_to_date">当前已是最新已签名版本（%1$s）。</string>
+    <string name="haoke_update_check_failed">暂时无法核验更新信息，请稍后再试。</string>
+    <string name="haoke_update_open_failed">无法调用系统外部浏览器打开下载页。</string>
+
+    <!-- About & attribution -->
+    <string name="devBy">基于 Team Wrmndfzzy 开源项目 Atomize</string>
+    <string name="about_edition_badge">基于 wrmndfzzy/Atomize 开源项目 · 浩科社区版</string>
+    <string name="about_version_format">版本 %1$s（构建号 %2$d）</string>
+    <string name="about_engine_format">原生引擎：libimagequant 2.18.0 + libpng 1.6.47 · 全 64 位 / 16KB 页对齐</string>
+    <string name="about_item_haoke_title">浩科工具站</string>
+    <string name="about_item_haoke_subtitle">https://haoke.org · 使用系统默认外部浏览器打开</string>
+    <string name="about_item_app_title">关于原子化图像压缩器（Atomize）</string>
+    <string name="about_item_app_subtitle">了解本地 PNG/WebP 光学压缩引擎与隐私声明</string>
+    <string name="about_item_upstream_title">上游项目与原作者</string>
+    <string name="about_item_upstream_subtitle">Team Wrmndfzzy · github.com/wrmndfzzy/Atomize</string>
+    <string name="about_item_licenses_title">开源许可证（GPL-3.0）</string>
+    <string name="about_item_licenses_subtitle">Atomize、libimagequant、libpng、BouncyCastle、AndroidX 与 Material</string>
+    <string name="about_item_intro_title">使用指南</string>
+    <string name="about_item_intro_subtitle">查看核心特性与操作提示</string>
+
+    <string name="about_app_dialog_body">原子化图像压缩器（Atomize）是一款面向 Android 的开源 PNG / WebP 光学压缩工具。\n\n• 核心引擎：内置原生 libimagequant（pngquant 核心算法）与 5 策略多滤波 libpng 无损再压榨，支持目标体积自动二分逼近、四周透明留白一键裁剪、等比最大边长缩放、元数据剥离，以及兼容 JPG/WebP 导入与 WebP 有损/无损导出。\n\n• 本地处理与最小网络边界：所有图像处理与减重统计 100% 在本机离线完成，不上传任何图片、零广告、零埋点。网络访问仅用于向 haoke.org 请求只读 Ed25519 签名版本更新通知。\n\n• 浩科社区版：基于开源项目 wrmndfzzy/Atomize（GPL-3.0）深度升级，全面适配 Android 5.0–17、64 位与 16KB 页对齐原生引擎、博朗精密仪器风格界面、5× 放大对比检验台、整目录批量导入与 ZIP 打包分享。</string>
+    <string name="about_upstream_dialog_body">上游原项目：Atomize\n原作者：Team Wrmndfzzy（Joe Maples、Achintya Kattemalavadi）\n开源协议：GNU General Public License v3.0（GPL-3.0-only）\n\n上游仓库：\nhttps://github.com/wrmndfzzy/Atomize\n\n原作者联系邮箱：\nwrmndfzzy@gmail.com</string>
+    <string name="about_open_upstream_github">访问上游 GitHub 仓库</string>
+</resources>

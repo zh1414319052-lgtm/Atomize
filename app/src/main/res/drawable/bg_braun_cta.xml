@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <selector>
+            <item android:state_enabled="false">
+                <shape android:shape="rectangle">
+                    <corners android:radius="10dp" />
+                    <solid android:color="@color/atom_outline_strong" />
+                </shape>
+            </item>
+            <item android:state_pressed="true">
+                <layer-list>
+                    <item>
+                        <shape android:shape="rectangle">
+                            <corners android:radius="10dp" />
+                            <solid android:color="@color/atom_accent_bevel" />
+                        </shape>
+                    </item>
+                    <item android:top="1dp" android:bottom="1dp" android:left="1dp" android:right="1dp">
+                        <shape android:shape="rectangle">
+                            <corners android:radius="9dp" />
+                            <solid android:color="@color/atom_accent_strong" />
+                        </shape>
+                    </item>
+                </layer-list>
+            </item>
+            <item>
+                <layer-list>
+                    <!-- Physical lower mechanical bevel -->
+                    <item>
+                        <shape android:shape="rectangle">
+                            <corners android:radius="10dp" />
+                            <solid android:color="@color/atom_accent_bevel" />
+                        </shape>
+                    </item>
+                    <!-- Main signal orange keycap -->
+                    <item android:bottom="2.5dp">
+                        <shape android:shape="rectangle">
+                            <corners android:radius="10dp" />
+                            <gradient
+                                android:angle="270"
+                                android:startColor="@color/atom_accent_highlight"
+                                android:centerColor="@color/atom_accent"
+                                android:endColor="@color/atom_accent"
+                                android:centerY="0.14" />
+                            <stroke
+                                android:width="0.75dp"
+                                android:color="@color/atom_accent_bevel" />
+                        </shape>
+                    </item>
+                </layer-list>
+            </item>
+        </selector>
+    </item>
+</ripple>

@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools" tools:context=".MainActivity">
-
-    <group>
-        <item
-            android:id="@+id/menu_aboutlink"
-            android:orderInCategory="3"
-            app:showAsAction="never"
-            android:title="@string/menu_about_label"/>
-    </group>
-
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_aboutlink"
+        android:icon="@drawable/ic_info"
+        android:title="@string/menu_about_label"
+        app:iconTint="@color/atom_text_primary"
+        app:showAsAction="always" />
 </menu>

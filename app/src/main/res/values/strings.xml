@@ -1,35 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Atomize</string>
+    <string name="app_tagline">PNGQUANT OFFLINE OPTICAL COMPRESSOR</string>
 
-    <string name="intro_slide1_title">Welcome to Atomize!</string>
-    <string name="intro_slide1_content">The best PNG image compression app for Android</string>
-    <string name="intro_slide2_title">Free up space on your phone</string>
-    <string name="intro_slide2_content">Reduce the file size of your pictures through compression and save space for other files</string>
-    <string name="intro_slide3_title">High quality compression</string>
-    <string name="intro_slide3_content">Save space with a negligible loss in image quality and no change in resolution</string>
-    <string name="intro_slide4_title">Permissions</string>
-    <string name="intro_slide4_content">Atomize requires read and write permissions for storage</string>
-    <string name="intro_slide4_button">Grant Permissions</string>
-    <string name="intro_slide5_title">Let\'s go!</string>
-    <string name="intro_slide5_content">Hit the button below to get started</string>
-    <string name="intro_permissions_notification">NOTE: You have not given the app the permissions it requires to operate. You can always give the app the permissions later when it needs them.</string>
-
-    <string name="select_photo">Select a photo</string>
-    <string name="no_image">No image selected.</string>
-    <string name="devBy">Developed by Team Wrmndfzzy.</string>
-    <string name="atomString">Atomize!</string>
-    <string name="delString">Delete original file when done?</string>
-    <string name="nameFile">Name the file you want to save:</string>
-    <string name="nameHint">Filename</string>
-    <string name="cancelText">Cancel</string>
-    <string name="confirmText">OK</string>
-    <string name="disagreeText">Disagree</string>
-    <string name="agreeText">Agree</string>
-
+    <!-- Top bar & navigation -->
     <string name="menu_about_label">About</string>
-
     <string name="aboutactivity_label">About</string>
-    <string name="licenseactivity_label">Licenses</string>
-    <string name="euLic_label">EU License</string>
+    <string name="history_activity_label">History &amp; Savings</string>
+    <string name="licenseactivity_label">Open Source Licenses</string>
+    <string name="intro_activity_label">Quick Guide</string>
 
+    <!-- Main screen empty & picker -->
+    <string name="select_photo">Select Images (PNG / JPG / WebP)</string>
+    <string name="select_folder">Folder</string>
+    <string name="select_folder_cta">Import Folder</string>
+    <string name="select_more_photos">Add</string>
+    <string name="clear_selection">Clear</string>
+    <string name="empty_stage_title">Tap to Select Images</string>
+    <string name="empty_stage_subtitle">Offline libimagequant color quantization · preserves alpha transparency · supports PNG, JPG &amp; WebP import.</string>
+    <string name="empty_stage_tip">Pick images or an entire folder, or share from gallery</string>
+    <string name="no_image">No image selected</string>
+    <string name="selected_single_meta">%1$d × %2$d px | %3$s | %4$s</string>
+    <string name="selected_single_meta_convert">%1$s → %2$s | %3$d × %4$d px | %5$s</string>
+    <string name="selected_batch_summary">%1$d images · Total %2$s</string>
+    <string name="badge_has_alpha">Alpha</string>
+    <string name="badge_opaque">Opaque</string>
+    <string name="toggle_checkerboard_cd">Switch preview backdrop</string>
+    <string name="preview_backdrop_checker">Checker</string>
+    <string name="preview_backdrop_dark">Dark</string>
+    <string name="preview_backdrop_light">Light</string>
+
+    <!-- Compression settings -->
+    <string name="section_compression">Compression Profile</string>
+    <string name="preset_high">High</string>
+    <string name="preset_balanced">Balanced</string>
+    <string name="preset_compact">Compact</string>
+    <string name="preset_custom">Custom</string>
+    <string name="preset_badge_high">95% · 256c</string>
+    <string name="preset_badge_balanced">82% · 256c</string>
+    <string name="preset_badge_compact">65% · 128c</string>
+    <string name="preset_badge_custom">%1$d%% · %2$dc</string>
+    <string name="preset_desc_high">Target quality 95% · 256 colors · Near-lossless fidelity</string>
+    <string name="preset_desc_balanced">Target quality 82% · 256 colors · Size and detail balanced</string>
+    <string name="preset_desc_compact">Target quality 65% · 128 colors · Maximum size reduction</string>
+    <string name="preset_desc_custom">Quality %1$d–%2$d%% · %3$d colors · Dithering %4$s</string>
+    <string name="dither_on">On</string>
+    <string name="dither_off">Off</string>
+    <string name="label_max_quality">Target Max Quality: %1$d%%</string>
+    <string name="label_min_quality">Minimum Quality Floor: %1$d%%</string>
+    <string name="label_max_colors">Max Palette Colors: %1$d</string>
+    <string name="label_dithering">Floyd-Steinberg Dithering</string>
+    <string name="label_dithering_hint">Smooths gradients and reduces color banding</string>
+
+    <!-- Braun Optical Toolbox (collapsible inside Compression Profile card) -->
+    <string name="toolbox_title">Optical Toolbox</string>
+    <string name="toolbox_summary_default">Strip metadata · Expand for size cap, resize, trim &amp; WebP</string>
+    <string name="toolbox_target_label">Target Max File Size</string>
+    <string name="toolbox_target_off">Off</string>
+    <string name="toolbox_target_custom_btn">Custom KB</string>
+    <string name="toolbox_target_custom_title">Custom Target File Size</string>
+    <string name="toolbox_target_custom_hint">Enter limit in KB (10 – 51200)</string>
+    <string name="toolbox_target_custom_error">Please enter a number between 10 and 51200 KB.</string>
+    <string name="toolbox_target_badge">≤%1$s</string>
+    <string name="toolbox_format_label">Output Format</string>
+    <string name="toolbox_format_png">PNG</string>
+    <string name="toolbox_format_webp_lossy">WebP</string>
+    <string name="toolbox_format_webp_lossless">Lossless WebP</string>
+    <string name="toolbox_resize_label">Max Edge Resize</string>
+    <string name="toolbox_resize_orig">Original</string>
+    <string name="toolbox_trim_label">Trim Transparent Padding</string>
+    <string name="toolbox_trim_hint">Auto-crops empty outer transparent border without quality loss</string>
+    <string name="toolbox_trim_margin_label">Safe Margin</string>
+    <string name="toolbox_ultra_label">Ultra Lossless Re-Squeeze</string>
+    <string name="toolbox_ultra_hint">Tests 5 PNG filter &amp; zlib strategies to pick the smallest file</string>
+    <string name="toolbox_strip_meta_label">Strip Hidden Metadata</string>
+    <string name="toolbox_strip_meta_hint">Removes EXIF/XMP/tEXt/iCCP blocks for privacy &amp; smaller size</string>
+    <string name="toolbox_tag_trim">Trim</string>
+    <string name="toolbox_tag_ultra">Ultra</string>
+    <string name="toolbox_tag_strip">Strip Meta</string>
+
+    <!-- Output & safety options -->
+    <string name="section_output">Output &amp; Safety</string>
+    <string name="output_folder_label">Save Location</string>
+    <string name="output_folder_default">Pictures/Atomize</string>
+    <string name="output_folder_custom">%1$s</string>
+    <string name="output_folder_change">Change</string>
+    <string name="output_folder_reset">Reset to Pictures/Atomize</string>
+    <string name="output_naming_label">Filename Conflict</string>
+    <string name="conflict_auto_rename">Auto-rename (Safe)</string>
+    <string name="conflict_ask_single">Confirm filename before single save</string>
+    <string name="delString">Original images protected — never overwritten or deleted</string>
+    <string name="keep_original_hint">Compressed files are saved separately without altering originals</string>
+
+    <!-- Primary actions & progress -->
+    <string name="atomString">Atomize</string>
+    <string name="atomize_single_cta">Compress Image</string>
+    <string name="atomize_single_cta_png">Compress PNG</string>
+    <string name="atomize_single_cta_webp">Export WebP</string>
+    <string name="atomize_batch_cta">Compress %1$d Images</string>
+    <string name="cancelText">Cancel</string>
+    <string name="cancelling_text">Cancelling…</string>
+    <string name="confirmText">OK</string>
+    <string name="progress_single">Processing %1$s (%2$d%%)</string>
+    <string name="progress_batch">Processing %1$d / %2$d · %3$s (%4$d%%)</string>
+
+    <!-- Filename dialog -->
+    <string name="nameFile">Output filename</string>
+    <string name="nameHint">Enter filename (extension added automatically)</string>
+    <string name="name_conflict_warning">A file with this name already exists in the destination. Saving will create a unique filename automatically to protect existing files.</string>
+    <string name="name_empty_error">Filename cannot be empty.</string>
+    <string name="name_invalid_error">Filename contains unsupported path characters.</string>
+
+    <!-- Result & comparison -->
+    <string name="result_card_title">Compression Complete</string>
+    <string name="result_card_batch_title">Batch Complete · %1$d Compressed</string>
+    <string name="result_card_skipped_title">Original Already Optimal</string>
+    <string name="result_card_cancelled_title">Compression Cancelled</string>
+    <string name="result_card_failed_title">Compression Failed</string>
+    <string name="result_saved_bytes">%1$s → %2$s (Saved %3$s, -%4$.1f%%)</string>
+    <string name="result_batch_totals">Total %1$s → %2$s (Saved %3$s, -%4$.1f%%)</string>
+    <string name="result_batch_extra">%1$d compressed · %2$d already optimal · %3$d failed</string>
+    <string name="result_saved_to">Saved to %1$s</string>
+    <string name="result_telemetry_png">Palette %1$d colors · Quality %2$d · %3$d ms</string>
+    <string name="result_telemetry_webp">WebP Q%1$d · %2$d ms</string>
+    <string name="result_telemetry_dims"> · %1$d×%2$d → %3$d×%4$d</string>
+    <string name="result_target_unreachable">Note: Image complexity exceeded target limit (%1$s); saved smallest achievable output.</string>
+    <string name="result_skipped_larger">Skipped: Original file (%1$s) is already smaller than the compressed output. No larger file was written.</string>
+    <string name="result_cancelled">Compression cancelled. %1$d already completed files were kept.</string>
+    <string name="action_compare">Compare</string>
+    <string name="action_share">Share</string>
+    <string name="action_share_zip">Share ZIP</string>
+    <string name="action_compress_again">New Pick</string>
+    <string name="compare_dialog_title">Before / After Loupe</string>
+    <string name="compare_original_label">Original (%1$s)</string>
+    <string name="compare_compressed_label">Compressed (%1$s, -%2$.1f%%)</string>
+    <string name="compare_reset_zoom">1×</string>
+    <string name="compare_hint">Pinch to zoom up to 5× · Double-tap to inspect · Drag orange line to split</string>
+
+    <!-- History & Savings Dashboard -->
+    <string name="history_total_saved_label">CUMULATIVE STORAGE SAVED</string>
+    <string name="history_metric_files">Processed</string>
+    <string name="history_metric_original">Original Total</string>
+    <string name="history_metric_ratio">Avg Savings</string>
+    <string name="history_empty">No compression records yet. Compressed images and cumulative savings will appear here offline.</string>
+    <string name="history_clear_cd">Clear history</string>
+    <string name="history_clear_title">Clear Compression History?</string>
+    <string name="history_clear_message">This resets local statistics and history list. Your saved image files in Gallery will NOT be deleted.</string>
+    <string name="history_share_unavailable">Original output link is no longer accessible.</string>
+    <string name="unit_colors_short">c</string>
+
+    <!-- Batch queue item states -->
+    <string name="status_pending">Ready</string>
+    <string name="status_running">Compressing %1$d%%</string>
+    <string name="status_done">%1$s → %2$s (-%3$.1f%%)</string>
+    <string name="status_skipped">Already optimal (%1$s)</string>
+    <string name="status_cancelled">Cancelled</string>
+    <string name="status_failed">Failed: %1$s</string>
+    <string name="remove_item_cd">Remove image</string>
+
+    <!-- Validation, permissions & error messages -->
+    <string name="msg_select_image_first">Please select at least one image first.</string>
+    <string name="msg_not_png_single">Unsupported or corrupt file (verified by magic bytes; supports PNG, JPG &amp; WebP).</string>
+    <string name="msg_not_png_some">Skipped %1$d unsupported/unreadable file(s). Added %2$d valid image(s).</string>
+    <string name="msg_folder_scanning">Scanning folder for images…</string>
+    <string name="msg_folder_empty">No supported PNG/JPG/WebP images found in the selected folder.</string>
+    <string name="msg_read_failed">Could not read the selected image. It may have been moved or removed.</string>
+    <string name="msg_save_failed">Failed to save output image: %1$s</string>
+    <string name="msg_zip_failed">Failed to package batch ZIP: %1$s</string>
+    <string name="msg_quality_too_low">Image could not meet the minimum quality floor (%1$d%%). Try lowering the minimum quality or choosing Compact.</string>
+    <string name="msg_native_failed">Compression engine failed (code %1$d): %2$s</string>
+    <string name="msg_permission_storage_needed">Storage write permission is required on Android 9 and below to save images to Pictures/Atomize.</string>
+    <string name="msg_permission_denied">Storage permission was denied. You can grant it later or pick a custom save folder.</string>
+    <string name="msg_share_no_app">No app found to share the output file.</string>
+    <string name="msg_open_browser_failed">Unable to open link in an external browser.</string>
+    <string name="msg_custom_folder_set">Output folder updated to %1$s</string>
+    <string name="msg_custom_folder_failed">Unable to access the selected folder. Please pick another location.</string>
+    <string name="msg_share_chooser_title">Share Compressed Image</string>
+    <string name="msg_share_zip_title">Share Batch ZIP Archive</string>
+
+    <!-- Intro guide (available from About, non-blocking) -->
+    <string name="intro_slide1_title">Welcome to Atomize</string>
+    <string name="intro_slide1_content">Precision offline PNG &amp; WebP optical compressor powered by native pngquant / libimagequant.</string>
+    <string name="intro_slide2_title">Target File Size &amp; Alpha Protection</string>
+    <string name="intro_slide2_content">Hit exact size caps (200KB / 500KB / 1MB / custom), trim empty transparent margins, resize proportionally, and strip metadata locally.</string>
+    <string name="intro_slide3_title">Folder Batch, ZIP Share &amp; 5× Loupe</string>
+    <string name="intro_slide3_content">Import entire folders, pack batch results into a single ZIP, and pinch-zoom up to 5× in before/after inspection across Checker, Dark &amp; Light backdrops.</string>
+    <string name="intro_slide4_title">Safe Saving &amp; Offline Telemetry</string>
+    <string name="intro_slide4_content">Saves safely to Pictures/Atomize or any chosen folder without touching originals, and tracks cumulative savings offline.</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_done">Got It</string>
+    <string name="intro_skip">Skip</string>
+
+    <!-- Haoke v2 signed update notifications -->
+    <string name="haoke_update_check_title">Check for Haoke Updates</string>
+    <string name="haoke_update_check_subtitle">Read-only Ed25519-verified version check via haoke.org</string>
+    <string name="haoke_update_checking">Checking for signed Haoke updates…</string>
+    <string name="haoke_update_dialog_title">Update Available</string>
+    <string name="haoke_update_dialog_meta">Current %1$s → Latest %2$s · Signature verified</string>
+    <string name="haoke_update_action_download">Open Download Page</string>
+    <string name="haoke_update_action_later">Later</string>
+    <string name="haoke_update_action_ignore">Ignore This Version</string>
+    <string name="haoke_update_up_to_date">You are already on the latest verified version (%1$s).</string>
+    <string name="haoke_update_check_failed">Could not verify updates right now. Please try again later.</string>
+    <string name="haoke_update_open_failed">Unable to open the download page in an external browser.</string>
+
+    <!-- About & attribution -->
+    <string name="devBy">Based on Atomize by Team Wrmndfzzy</string>
+    <string name="about_edition_badge">Haoke Community Edition · Based on wrmndfzzy/Atomize</string>
+    <string name="about_version_format">Version %1$s (Build %2$d)</string>
+    <string name="about_engine_format">Native engine: libimagequant 2.18.0 + libpng 1.6.47 · 64-bit / 16KB page aligned</string>
+    <string name="about_item_haoke_title">Haoke Tools</string>
+    <string name="about_item_haoke_subtitle">https://haoke.org · Open in external browser</string>
+    <string name="about_item_app_title">About Atomize</string>
+    <string name="about_item_app_subtitle">Offline PNG/WebP optical compression engine &amp; privacy details</string>
+    <string name="about_item_upstream_title">Upstream Project &amp; Authors</string>
+    <string name="about_item_upstream_subtitle">Team Wrmndfzzy · github.com/wrmndfzzy/Atomize</string>
+    <string name="about_item_licenses_title">Open Source Licenses (GPL-3.0)</string>
+    <string name="about_item_licenses_subtitle">Atomize, libimagequant, libpng, BouncyCastle, AndroidX &amp; Material</string>
+    <string name="about_item_intro_title">Quick Guide</string>
+    <string name="about_item_intro_subtitle">View feature overview and tips</string>
+
+    <string name="about_app_dialog_body">Atomize is an open-source offline PNG &amp; WebP optical compressor for Android.\n\n• Compression Engine: Uses native libimagequant (pngquant algorithm) and multi-filter libpng lossless re-squeeze to produce compact indexed-color PNGs with full 8-bit alpha transparency, plus optional WebP lossy/lossless export, target-size binary search, transparent margin trimming, proportional resize, and metadata stripping.\n\n• Local Processing &amp; Minimal Network Scope: All image processing and savings history stay 100% locally on your device with zero image uploads, zero ads, and zero analytics. Internet access is used solely for read-only Ed25519-signed version checks against haoke.org.\n\n• Haoke Community Edition: Built on wrmndfzzy/Atomize (GPL-3.0), modernized for Android 5.0–17 with 64-bit &amp; 16KB page alignment, Braun Precision Instrument UI, 5× inspection loupe, folder import, and batch ZIP sharing.</string>
+    <string name="about_upstream_dialog_body">Original Project: Atomize\nOriginal Authors: Team Wrmndfzzy (Joe Maples, Achintya Kattemalavadi)\nLicense: GNU General Public License v3.0 (GPL-3.0-only)\n\nUpstream Repository:\nhttps://github.com/wrmndfzzy/Atomize\n\nOriginal Contact:\nwrmndfzzy@gmail.com</string>
+    <string name="about_open_upstream_github">Open Upstream GitHub</string>
 </resources>

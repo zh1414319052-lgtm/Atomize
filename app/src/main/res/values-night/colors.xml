@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Style B: Braun Precision Instrument (Dark / Anodized Dark Aluminum) -->
+    <color name="atom_accent">#F47216</color>
+    <color name="atom_accent_strong">#D85E08</color>
+    <color name="atom_accent_bevel">#A84400</color>
+    <color name="atom_accent_highlight">#FF9447</color>
+    <color name="atom_accent_container">#3B210B</color>
+    <color name="atom_on_accent">#FFFFFF</color>
+    <color name="atom_on_accent_container">#FFD8BA</color>
+
+    <!-- Dark anodized chassis & panels -->
+    <color name="atom_bg">#141412</color>
+    <color name="atom_surface">#1E1E1B</color>
+    <color name="atom_surface_elevated">#2E2E29</color>
+    <color name="atom_surface_variant">#282824</color>
+    <color name="atom_outline">#353530</color>
+    <color name="atom_outline_strong">#4D4D45</color>
+    <color name="atom_bottom_bar">#191916</color>
+    <color name="atom_pill_surface">#EB22221E</color>
+    <color name="atom_viewfinder_tick">#D4D3CC</color>
+
+    <!-- Dark mode technical ink hierarchy -->
+    <color name="atom_text_primary">#F4F3EE</color>
+    <color name="atom_text_secondary">#A6A59C</color>
+    <color name="atom_text_muted">#84837A</color>
+
+    <!-- Semantic indicator LEDs -->
+    <color name="atom_success">#34D399</color>
+    <color name="atom_success_container">#123023</color>
+    <color name="atom_warning">#FBBF24</color>
+    <color name="atom_warning_container">#36260B</color>
+    <color name="atom_error">#F87171</color>
+    <color name="atom_error_container">#3A1618</color>
+
+    <!-- Optical viewfinder checkerboard -->
+    <color name="atom_checker_light">#2F2F2A</color>
+    <color name="atom_checker_dark">#23231F</color>
+</resources>

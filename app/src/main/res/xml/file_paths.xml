@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="work_outputs" path="work_outputs/" />
+    <external-path name="pictures_atomize" path="Pictures/Atomize/" />
+</paths>

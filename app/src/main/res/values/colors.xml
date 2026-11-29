@@ -1,14 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#616161</color>
-    <color name="colorPrimaryDark">#424242</color>
-    <color name="colorAccent">#fb8c00</color>
-    <color name="colorAccentLight">#ffab40</color>
-    <color name="colorBackground">#212121</color>
-    <color name="colorWrmndfzzy">#ff6a00</color>
+    <!-- Style B: Braun Precision Instrument / Tactile Horology (Light / Warm Anodized Aluminum) -->
+    <color name="atom_accent">#E85D04</color>
+    <color name="atom_accent_strong">#C64D03</color>
+    <color name="atom_accent_bevel">#B04300</color>
+    <color name="atom_accent_highlight">#FF8236</color>
+    <color name="atom_accent_container">#FCEAD8</color>
+    <color name="atom_on_accent">#FFFFFF</color>
+    <color name="atom_on_accent_container">#8A3400</color>
 
-    <color name="intro_slide2_color">#B71C1C</color>
-    <color name="intro_slide3_color">#0D47A1</color>
-    <color name="intro_slide4_color">#1B5E20</color>
-    <color name="intro_slide5_color">#7B1FA2</color>
+    <!-- Matte aluminum chassis & ivory instrument panels -->
+    <color name="atom_bg">#ECECE7</color>
+    <color name="atom_surface">#F7F7F3</color>
+    <color name="atom_surface_elevated">#FFFFFF</color>
+    <color name="atom_surface_variant">#E2E1DB</color>
+    <color name="atom_outline">#D4D3CC</color>
+    <color name="atom_outline_strong">#B8B7AE</color>
+    <color name="atom_bottom_bar">#E6E5DF</color>
+    <color name="atom_pill_surface">#F2F7F7F3</color>
+    <color name="atom_viewfinder_tick">#262622</color>
+
+    <!-- High-legibility technical ink hierarchy -->
+    <color name="atom_text_primary">#161614</color>
+    <color name="atom_text_secondary">#56554F</color>
+    <color name="atom_text_muted">#7A7972</color>
+
+    <!-- Semantic indicator LEDs -->
+    <color name="atom_success">#1F7A4C</color>
+    <color name="atom_success_container">#DFF2E8</color>
+    <color name="atom_warning">#B45309</color>
+    <color name="atom_warning_container">#FCEFD8</color>
+    <color name="atom_error">#B91C1C</color>
+    <color name="atom_error_container">#FADDDD</color>
+
+    <!-- Optical viewfinder checkerboard -->
+    <color name="atom_checker_light">#E5E5DF</color>
+    <color name="atom_checker_dark">#D5D5CE</color>
 </resources>
