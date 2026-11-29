@@ -67,7 +67,7 @@ final class HaokeUpdateVerifier {
         }
 
         String feedUrl() {
-            return "https://haoke.org/api/client-updates/v2/Android/" + applicationId + "/" + channel;
+            return "https://www.haoke.org/api/client-updates/v2/Android/" + applicationId + "/" + channel;
         }
 
         String pageUrl(String releaseId) {

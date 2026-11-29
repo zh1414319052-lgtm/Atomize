@@ -7,14 +7,14 @@
 
 ## 版本信息 / Release Summary
 
-- **当前正式版本**：`1.0.0-haoke.1`（`versionCode: 2`）
+- **当前正式版本**：`1.0.0-haoke.1`（`versionCode: 3`）
 - **应用包名**：`com.wrmndfzzy.atomize.haoke`（独立浩科签名包，可与上游原版共存）
 - **支持系统与架构**：Android 5.0+（API 21–35），全四架构 `arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64`，原生 16 KB ELF 页对齐
 - **许可证**：`GPL-3.0-only`（完整保留上游作者署名与 GPL-3.0 协议，内含全部 `libimagequant 2.18.0` 与 `libpng 1.6.47` C 源码）
 - **正式版签名证书 SHA-256**：`8b85e2e34a745418285e0b8c434a4a9548761f1766d8dafe1690bd2f8b5b4985`
 - **正式版 APK 校验（`1.0.0-haoke.1`）**：
-  - 体积：`5,054,721` 字节（4.82 MB）
-  - SHA-256：`732c7d0aa610eddb55b588cb2737ce73fbb523d5c582718e507b407ddaece28e`
+  - 体积：`5,054,737` 字节（4.82 MB）
+  - SHA-256：`04e319c6f71b3323ee27a940ac96a84ffa2bbe5bf3b72c40a6c6f324421233ae`
 
 ---
 
@@ -39,7 +39,7 @@
 9. **整目录批量导入、ZIP 打包与离线历史统计**
    - 基于 Android SAF 支持整文件夹导入、批量原图保护输出、一键打包 ZIP 分享，并内置纯本地离线压缩历史与累计释放空间统计面板。
 10. **只读 Ed25519 签名更新核验**
-    - 仅向 `https://haoke.org/api/client-updates/v2/Android/com.wrmndfzzy.atomize.haoke/stable` 发起只读检查，严格验签公钥、应用包名、签名证书指纹与防回滚检查点，不后台静默下载安装。
+    - 仅向 `https://www.haoke.org/api/client-updates/v2/Android/com.wrmndfzzy.atomize.haoke/stable` 发起只读检查，严格验签公钥、应用包名、签名证书指纹与防回滚检查点，不后台静默下载安装。
 
 ---
 

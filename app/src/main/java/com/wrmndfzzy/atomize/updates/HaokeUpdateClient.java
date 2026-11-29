@@ -281,7 +281,7 @@ final class HaokeUpdateClient {
         URL url = new URL(config.feedUrl());
         HaokeUpdateVerifier.require(
                 "https".equals(url.getProtocol())
-                        && "haoke.org".equals(url.getHost())
+                        && ("www.haoke.org".equals(url.getHost()) || "haoke.org".equals(url.getHost()))
                         && url.getPort() == -1
                         && url.getQuery() == null
                         && url.getRef() == null
