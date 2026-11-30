@@ -6,9 +6,16 @@ import android.content.res.Configuration;
 
 import androidx.annotation.NonNull;
 
+import com.wrmndfzzy.atomize.engine.CompressionSession;
 import com.wrmndfzzy.atomize.locale.AppLocaleHelper;
 
 public class AtomizeApplication extends Application {
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        CompressionSession.getInstance().ensureInitialized(this);
+    }
 
     @Override
     protected void attachBaseContext(Context base) {

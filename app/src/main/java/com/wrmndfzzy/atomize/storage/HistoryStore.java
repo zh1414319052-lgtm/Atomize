@@ -156,16 +156,41 @@ public final class HistoryStore {
 
     public synchronized void record(HistoryEntry entry) {
         if (entry == null) return;
+        recordBatch(Collections.singletonList(entry));
+    }
+
+    /**
+     * Records multiple entries in one single read-modify-write cycle so 1,000–10,000+ image batches
+     * avoid rewriting the JSON store on every single image while keeping aggregates exact.
+     */
+    public synchronized void recordBatch(List<HistoryEntry> newEntries) {
+        if (newEntries == null || newEntries.isEmpty()) return;
         HistorySnapshot current = load();
-        List<HistoryEntry> updated = new ArrayList<>(current.entries.size() + 1);
-        updated.add(entry);
+        long addCount = 0L;
+        long addOrig = 0L;
+        long addComp = 0L;
+
+        List<HistoryEntry> updated = new ArrayList<>(MAX_ENTRIES);
+        // Most recent entries first: walk newEntries in reverse order
+        for (int i = newEntries.size() - 1; i >= 0; i--) {
+            HistoryEntry e = newEntries.get(i);
+            if (e == null) continue;
+            addCount++;
+            addOrig += e.originalBytes;
+            addComp += e.compressedBytes;
+            if (updated.size() < MAX_ENTRIES) {
+                updated.add(e);
+            }
+        }
+        if (addCount == 0L) return;
+
         for (int i = 0; i < current.entries.size() && updated.size() < MAX_ENTRIES; i++) {
             updated.add(current.entries.get(i));
         }
         save(
-                current.totalFiles + 1L,
-                current.totalOriginalBytes + entry.originalBytes,
-                current.totalCompressedBytes + entry.compressedBytes,
+                current.totalFiles + addCount,
+                current.totalOriginalBytes + addOrig,
+                current.totalCompressedBytes + addComp,
                 updated
         );
     }

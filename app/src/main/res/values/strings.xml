@@ -18,11 +18,12 @@
     <string name="clear_selection">Clear</string>
     <string name="empty_stage_title">Tap to Select Images</string>
     <string name="empty_stage_subtitle">Offline libimagequant color quantization · preserves alpha transparency · supports PNG, JPG &amp; WebP import.</string>
-    <string name="empty_stage_tip">Pick images or an entire folder, or share from gallery</string>
+    <string name="empty_stage_tip">Pick images or import an entire folder (recommended for 1,000+ images)</string>
     <string name="no_image">No image selected</string>
     <string name="selected_single_meta">%1$d × %2$d px | %3$s | %4$s</string>
     <string name="selected_single_meta_convert">%1$s → %2$s | %3$d × %4$d px | %5$s</string>
     <string name="selected_batch_summary">%1$d images · Total %2$s</string>
+    <string name="selected_batch_summary_resumable">%1$d images · %2$d done · %3$s</string>
     <string name="badge_has_alpha">Alpha</string>
     <string name="badge_opaque">Opaque</string>
     <string name="toggle_checkerboard_cd">Switch preview backdrop</string>
@@ -98,11 +99,15 @@
     <string name="atomize_single_cta_png">Compress PNG</string>
     <string name="atomize_single_cta_webp">Export WebP</string>
     <string name="atomize_batch_cta">Compress %1$d Images</string>
+    <string name="atomize_resume_cta">Resume Remaining %1$d Images</string>
     <string name="cancelText">Cancel</string>
     <string name="cancelling_text">Cancelling…</string>
     <string name="confirmText">OK</string>
     <string name="progress_single">Processing %1$s (%2$d%%)</string>
     <string name="progress_batch">Processing %1$d / %2$d · %3$s (%4$d%%)</string>
+    <string name="progress_batch_parallel">Done %1$d / %2$d (%3$d threads) · %4$s</string>
+    <string name="progress_import_folder">Scanning folder · Found %1$d images…</string>
+    <string name="progress_import_uris">Adding to queue %1$d / %2$d…</string>
 
     <!-- Filename dialog -->
     <string name="nameFile">Output filename</string>
@@ -114,6 +119,7 @@
     <!-- Result & comparison -->
     <string name="result_card_title">Compression Complete</string>
     <string name="result_card_batch_title">Batch Complete · %1$d Compressed</string>
+    <string name="result_card_paused_title">Paused · %1$d Compressed</string>
     <string name="result_card_skipped_title">Original Already Optimal</string>
     <string name="result_card_cancelled_title">Compression Cancelled</string>
     <string name="result_card_failed_title">Compression Failed</string>
@@ -151,6 +157,7 @@
 
     <!-- Batch queue item states -->
     <string name="status_pending">Ready</string>
+    <string name="status_loading_page">Loading…</string>
     <string name="status_running">Compressing %1$d%%</string>
     <string name="status_done">%1$s → %2$s (-%3$.1f%%)</string>
     <string name="status_skipped">Already optimal (%1$s)</string>
@@ -164,6 +171,24 @@
     <string name="msg_not_png_some">Skipped %1$d unsupported/unreadable file(s). Added %2$d valid image(s).</string>
     <string name="msg_folder_scanning">Scanning folder for images…</string>
     <string name="msg_folder_empty">No supported PNG/JPG/WebP images found in the selected folder.</string>
+    <string name="msg_import_done_count">Added %1$d image(s) to queue.</string>
+    <string name="msg_import_cancelled">Import cancelled. Kept %1$d image(s) in queue.</string>
+    <string name="msg_import_limit_reached">Queue reached the %1$d-image single-batch safety limit. Added %2$d image(s).</string>
+    <string name="msg_import_dupes_skipped">Added %1$d image(s) (skipped %2$d duplicate or unsupported file(s)).</string>
+    <string name="msg_import_all_duplicate">All selected images are already in the queue.</string>
+    <string name="msg_zip_packing">Packaging %1$d compressed images into ZIP…</string>
+    <string name="msg_zip_too_many">Completed %1$d images (ZIP cap is %2$d). Files are already saved into 1,000-image subfolders in the output directory.</string>
+    <string name="msg_share_too_many_use_zip">%1$d images done (over share limit). Tap Share ZIP instead.</string>
+    <string name="msg_share_saved_in_folder">Completed %1$d images. All outputs are saved in subfolders under your output directory.</string>
+    <string name="msg_oom_skipped">Image too large for device memory</string>
+
+    <!-- Foreground background-keep-alive notification -->
+    <string name="notif_channel_name">Batch Compression Progress</string>
+    <string name="notif_channel_desc">Keeps large 10,000–100,000+ image batches running reliably in the background</string>
+    <string name="notif_compressing_title">Atomize · Compressing in Background</string>
+    <string name="notif_cancelling_title">Atomize · Stopping Batch…</string>
+    <string name="notif_progress_body">Processed %1$d / %2$d · Saved %3$s</string>
+    <string name="notif_progress_body_with_fail">Processed %1$d / %2$d (%3$d failed) · Saved %4$s</string>
     <string name="msg_read_failed">Could not read the selected image. It may have been moved or removed.</string>
     <string name="msg_save_failed">Failed to save output image: %1$s</string>
     <string name="msg_zip_failed">Failed to package batch ZIP: %1$s</string>

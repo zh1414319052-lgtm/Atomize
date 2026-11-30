@@ -1,6 +1,10 @@
 package com.wrmndfzzy.atomize.engine;
 
+import androidx.annotation.Nullable;
+
 import java.io.Serializable;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Immutable configuration for PNG quantization, optional WebP export, target-size search,
@@ -158,5 +162,111 @@ public final class CompressionConfig implements Serializable {
                 || trimTransparent
                 || ultraCompress
                 || !stripMetadata;
+    }
+
+    public String toJsonString() {
+        return "{"
+                + "\"preset\":\"" + preset.name() + "\","
+                + "\"minQuality\":" + minQuality + ","
+                + "\"maxQuality\":" + maxQuality + ","
+                + "\"maxColors\":" + maxColors + ","
+                + "\"speed\":" + speed + ","
+                + "\"dithering\":" + dithering + ","
+                + "\"skipIfLarger\":" + skipIfLarger + ","
+                + "\"outputFormat\":\"" + outputFormat.name() + "\","
+                + "\"targetMaxBytes\":" + targetMaxBytes + ","
+                + "\"maxEdgePx\":" + maxEdgePx + ","
+                + "\"trimTransparent\":" + trimTransparent + ","
+                + "\"trimMarginPx\":" + trimMarginPx + ","
+                + "\"ultraCompress\":" + ultraCompress + ","
+                + "\"stripMetadata\":" + stripMetadata
+                + "}";
+    }
+
+    @Nullable
+    public static CompressionConfig fromJsonString(@Nullable String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() < 2 || trimmed.charAt(0) != '{' || trimmed.charAt(trimmed.length() - 1) != '}') {
+            return null;
+        }
+        String body = trimmed.substring(1, trimmed.length() - 1).trim();
+        if (body.isEmpty()) {
+            return null;
+        }
+        Map<String, String> fields = new HashMap<>();
+        String[] pairs = body.split(",");
+        for (String pair : pairs) {
+            int colon = pair.indexOf(':');
+            if (colon <= 0) {
+                return null;
+            }
+            String k = unquote(pair.substring(0, colon).trim());
+            String v = unquote(pair.substring(colon + 1).trim());
+            if (k.isEmpty()) {
+                return null;
+            }
+            fields.put(k, v);
+        }
+        if (fields.isEmpty()) {
+            return null;
+        }
+        try {
+            Preset p = Preset.BALANCED;
+            if (fields.containsKey("preset")) {
+                try {
+                    p = Preset.valueOf(fields.get("preset"));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            OutputFormat fmt = OutputFormat.PNG;
+            if (fields.containsKey("outputFormat")) {
+                try {
+                    fmt = OutputFormat.valueOf(fields.get("outputFormat"));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
+            return new CompressionConfig(
+                    p,
+                    parseIntField(fields, "minQuality", 0),
+                    parseIntField(fields, "maxQuality", 82),
+                    parseIntField(fields, "maxColors", 256),
+                    parseIntField(fields, "speed", 3),
+                    parseBoolField(fields, "dithering", true),
+                    parseBoolField(fields, "skipIfLarger", true),
+                    fmt,
+                    parseIntField(fields, "targetMaxBytes", 0),
+                    parseIntField(fields, "maxEdgePx", 0),
+                    parseBoolField(fields, "trimTransparent", false),
+                    parseIntField(fields, "trimMarginPx", 0),
+                    parseBoolField(fields, "ultraCompress", false),
+                    parseBoolField(fields, "stripMetadata", true)
+            );
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String unquote(String s) {
+        if (s.length() >= 2 && s.charAt(0) == '"' && s.charAt(s.length() - 1) == '"') {
+            return s.substring(1, s.length() - 1);
+        }
+        return s;
+    }
+
+    private static int parseIntField(Map<String, String> map, String key, int def) {
+        String v = map.get(key);
+        if (v == null) return def;
+        return Integer.parseInt(v);
+    }
+
+    private static boolean parseBoolField(Map<String, String> map, String key, boolean def) {
+        String v = map.get(key);
+        if (v == null) return def;
+        if ("true".equalsIgnoreCase(v)) return true;
+        if ("false".equalsIgnoreCase(v)) return false;
+        return def;
     }
 }

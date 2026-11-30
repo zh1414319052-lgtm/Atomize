@@ -272,16 +272,45 @@ public final class PngPreProcessor {
         }
     }
 
+    /** Upper pixel guard for Java Bitmap ARGB_8888 decoding (~192 MB) to prevent OOM on giant images */
+    private static final long MAX_JAVA_DECODE_PIXELS = 48_000_000L;
+
     @Nullable
     private static DecodedTransform decodeAndTransform(
             File sourceFile,
             PngFormatUtils.SourceFormat sourceFormat,
             CompressionConfig config
     ) {
+        BitmapFactory.Options decodeBounds = new BitmapFactory.Options();
+        decodeBounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(sourceFile.getAbsolutePath(), decodeBounds);
+        if (decodeBounds.outWidth <= 0 || decodeBounds.outHeight <= 0) {
+            return null;
+        }
+
+        int sampleSize = 1;
+        long totalPixels = (long) decodeBounds.outWidth * (long) decodeBounds.outHeight;
+        while ((totalPixels / ((long) sampleSize * (long) sampleSize)) > MAX_JAVA_DECODE_PIXELS) {
+            sampleSize *= 2;
+        }
+        if (config.maxEdgePx > 0 && !config.trimTransparent) {
+            int maxDim = Math.max(decodeBounds.outWidth, decodeBounds.outHeight);
+            while ((maxDim / (sampleSize * 2)) >= config.maxEdgePx) {
+                sampleSize *= 2;
+            }
+        }
+
         BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inSampleSize = Math.max(1, sampleSize);
         opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
         opts.inPremultiplied = true;
-        Bitmap current = BitmapFactory.decodeFile(sourceFile.getAbsolutePath(), opts);
+        Bitmap current;
+        try {
+            current = BitmapFactory.decodeFile(sourceFile.getAbsolutePath(), opts);
+        } catch (OutOfMemoryError oom) {
+            opts.inSampleSize = Math.max(2, opts.inSampleSize * 2);
+            current = BitmapFactory.decodeFile(sourceFile.getAbsolutePath(), opts);
+        }
         if (current == null) {
             return null;
         }

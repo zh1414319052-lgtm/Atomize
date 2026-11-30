@@ -117,6 +117,23 @@ public class PngFormatUtilsTest {
         assertEquals("512 B", PngFormatUtils.formatFileSize(512L, Locale.ENGLISH));
         assertEquals("1.5 KB", PngFormatUtils.formatFileSize(1536L, Locale.ENGLISH));
         assertEquals("2.00 MB", PngFormatUtils.formatFileSize(2L * 1024L * 1024L, Locale.ENGLISH));
+        assertEquals("2.50 GB", PngFormatUtils.formatFileSize((long) (2.5 * 1024L * 1024L * 1024L), Locale.ENGLISH));
+    }
+
+    @Test
+    public void guessesFormatHintsAndResolvesTenThousandSameNameCollisions() {
+        assertEquals(PngFormatUtils.SourceFormat.PNG, PngFormatUtils.guessFormatFromNameOrMime("a.PNG", null));
+        assertEquals(PngFormatUtils.SourceFormat.JPEG, PngFormatUtils.guessFormatFromNameOrMime("photo.jpeg", null));
+        assertEquals(PngFormatUtils.SourceFormat.WEBP, PngFormatUtils.guessFormatFromNameOrMime("raw", "image/webp"));
+        assertEquals(PngFormatUtils.SourceFormat.UNKNOWN, PngFormatUtils.guessFormatFromNameOrMime("doc.pdf", "application/pdf"));
+
+        Set<String> existing = new HashSet<>(16384);
+        for (int i = 0; i < 10500; i++) {
+            String unique = PngFormatUtils.resolveUniqueFileName("same.png", ".png", existing);
+            assertTrue("Expected unique filename at index " + i + ", got duplicate: " + unique,
+                    existing.add(unique.toLowerCase(Locale.ROOT)));
+        }
+        assertEquals(10500, existing.size());
     }
 
     @Test
@@ -143,5 +160,62 @@ public class PngFormatUtilsTest {
         assertTrue(full.ultraCompress);
         assertTrue(full.stripMetadata);
         assertTrue(full.hasActiveToolboxOptions());
+    }
+
+    @Test
+    public void serializesAndRestoresCompressionConfigForResume() {
+        CompressionConfig original = CompressionConfig.custom(25, 78, 128, false)
+                .withToolbox(
+                        CompressionConfig.OutputFormat.WEBP_LOSSY,
+                        256 * 1024,
+                        1920,
+                        true,
+                        8,
+                        true,
+                        false
+                );
+        String json = original.toJsonString();
+        CompressionConfig restored = CompressionConfig.fromJsonString(json);
+        assertNotNull(restored);
+        assertEquals(CompressionConfig.Preset.CUSTOM, restored.preset);
+        assertEquals(25, restored.minQuality);
+        assertEquals(78, restored.maxQuality);
+        assertEquals(128, restored.maxColors);
+        assertFalse(restored.dithering);
+        assertEquals(CompressionConfig.OutputFormat.WEBP_LOSSY, restored.outputFormat);
+        assertEquals(256 * 1024, restored.targetMaxBytes);
+        assertEquals(1920, restored.maxEdgePx);
+        assertTrue(restored.trimTransparent);
+        assertEquals(8, restored.trimMarginPx);
+        assertTrue(restored.ultraCompress);
+        assertFalse(restored.stripMetadata);
+
+        assertNull(CompressionConfig.fromJsonString(null));
+        assertNull(CompressionConfig.fromJsonString(""));
+        assertNull(CompressionConfig.fromJsonString("not-json"));
+        assertNull(CompressionConfig.fromJsonString("{}"));
+    }
+
+    @Test
+    public void adaptsWorkerCountAndHandlesHundredThousandScale() {
+        long mb = 1024L * 1024L;
+        assertEquals(1, PngFormatUtils.computeBatchWorkerCount(1, 8, 512L * mb));
+        assertEquals(1, PngFormatUtils.computeBatchWorkerCount(2, 8, 512L * mb));
+        assertEquals(1, PngFormatUtils.computeBatchWorkerCount(100_000, 1, 512L * mb));
+        assertEquals(1, PngFormatUtils.computeBatchWorkerCount(100_000, 8, 96L * mb));
+        assertEquals(2, PngFormatUtils.computeBatchWorkerCount(100_000, 2, 256L * mb));
+        assertEquals(2, PngFormatUtils.computeBatchWorkerCount(100_000, 8, 192L * mb));
+        assertEquals(3, PngFormatUtils.computeBatchWorkerCount(100_000, 4, 256L * mb));
+        assertEquals(3, PngFormatUtils.computeBatchWorkerCount(100_000, 8, 512L * mb));
+
+        // 100,000 * 500 KB ~= 47.68 GB
+        assertEquals("47.68 GB", PngFormatUtils.formatFileSize(100_000L * 500L * 1024L, Locale.ENGLISH));
+
+        Set<String> existing = new HashSet<>(131072);
+        for (int i = 0; i < 100_000; i++) {
+            String unique = PngFormatUtils.resolveUniqueFileName("img.png", ".png", existing);
+            assertTrue("Duplicate generated at " + i, existing.add(unique.toLowerCase(Locale.ROOT)));
+        }
+        assertEquals(100_000, existing.size());
     }
 }

@@ -18,11 +18,12 @@
     <string name="clear_selection">清空</string>
     <string name="empty_stage_title">轻触选择图片开始离线压缩</string>
     <string name="empty_stage_subtitle">内置原生 libimagequant 引擎量化压缩 PNG 并保留透明通道，同时兼容导入 JPG / WebP 转换输出。</string>
-    <string name="empty_stage_tip">支持单张 / 多选 / 整目录导入，也可直接从相册分享</string>
+    <string name="empty_stage_tip">支持多选、相册分享，千张以上建议直接「导入整文件夹」</string>
     <string name="no_image">尚未选择图片</string>
     <string name="selected_single_meta">%1$d × %2$d px | %3$s | %4$s</string>
     <string name="selected_single_meta_convert">%1$s → %2$s | %3$d × %4$d px | %5$s</string>
     <string name="selected_batch_summary">已选 %1$d 张图片 · 共 %2$s</string>
+    <string name="selected_batch_summary_resumable">已选 %1$d 张 · 已完成 %2$d 张 · 共 %3$s</string>
     <string name="badge_has_alpha">透明通道</string>
     <string name="badge_opaque">不透明</string>
     <string name="toggle_checkerboard_cd">切换预览背景</string>
@@ -98,11 +99,15 @@
     <string name="atomize_single_cta_png">开始压缩 PNG</string>
     <string name="atomize_single_cta_webp">开始导出 WebP</string>
     <string name="atomize_batch_cta">批量压缩 %1$d 张图片</string>
+    <string name="atomize_resume_cta">继续压缩剩余 %1$d 张</string>
     <string name="cancelText">取消</string>
     <string name="cancelling_text">正在取消…</string>
     <string name="confirmText">确定</string>
     <string name="progress_single">正在处理 %1$s（%2$d%%）</string>
     <string name="progress_batch">正在处理 %1$d / %2$d · %3$s（%4$d%%）</string>
+    <string name="progress_batch_parallel">已完成 %1$d / %2$d（%3$d 线程）· %4$s</string>
+    <string name="progress_import_folder">正在扫描目录 · 已发现 %1$d 张图片…</string>
+    <string name="progress_import_uris">正在加入队列 %1$d / %2$d…</string>
 
     <!-- Filename dialog -->
     <string name="nameFile">设置输出文件名</string>
@@ -114,6 +119,7 @@
     <!-- Result & comparison -->
     <string name="result_card_title">压缩完成</string>
     <string name="result_card_batch_title">批量完成 · 已压缩 %1$d 张</string>
+    <string name="result_card_paused_title">已暂停 · 已完成 %1$d 张</string>
     <string name="result_card_skipped_title">原图已是最优</string>
     <string name="result_card_cancelled_title">已取消压缩</string>
     <string name="result_card_failed_title">压缩未完成</string>
@@ -151,6 +157,7 @@
 
     <!-- Batch queue item states -->
     <string name="status_pending">等待压缩</string>
+    <string name="status_loading_page">加载中…</string>
     <string name="status_running">处理中 %1$d%%</string>
     <string name="status_done">%1$s → %2$s（-%3$.1f%%）</string>
     <string name="status_skipped">原图已是最优（%1$s）</string>
@@ -164,6 +171,24 @@
     <string name="msg_not_png_some">已自动跳过 %1$d 个不支持或不可读文件，已加入 %2$d 张有效图片。</string>
     <string name="msg_folder_scanning">正在扫描目录中的支持图像…</string>
     <string name="msg_folder_empty">所选目录中未找到有效的 PNG / JPG / WebP 图像。</string>
+    <string name="msg_import_done_count">已加入 %1$d 张图片至压缩队列。</string>
+    <string name="msg_import_cancelled">已取消导入，队列中保留已加入的 %1$d 张图片。</string>
+    <string name="msg_import_limit_reached">已达到单批 %1$d 张安全上限，本次已加入 %2$d 张图片。</string>
+    <string name="msg_import_dupes_skipped">已加入 %1$d 张图片（已自动跳过 %2$d 个重复或不支持文件）。</string>
+    <string name="msg_import_all_duplicate">所选图片均已在当前压缩队列中。</string>
+    <string name="msg_zip_packing">正在将 %1$d 张成品打包为 ZIP…</string>
+    <string name="msg_zip_too_many">已完成 %1$d 张（单包 ZIP 上限 %2$d 张），全部成品已按每 1000 张分目录直接保存在输出目录中。</string>
+    <string name="msg_share_too_many_use_zip">已完成 %1$d 张（超系统直传上限），建议点右侧打包 ZIP。</string>
+    <string name="msg_share_saved_in_folder">已完成 %1$d 张，全部成品已按每 1000 张分目录保存在输出目录中，请前往文件管理查看。</string>
+    <string name="msg_oom_skipped">单张图片分辨率过大导致内存不足</string>
+
+    <!-- Foreground background-keep-alive notification -->
+    <string name="notif_channel_name">批量压缩后台进度</string>
+    <string name="notif_channel_desc">保障万张至十万张大批量图像在锁屏与后台稳定运行并显示进度</string>
+    <string name="notif_compressing_title">原子化图像压缩器 · 后台压缩中</string>
+    <string name="notif_cancelling_title">原子化图像压缩器 · 正在停止…</string>
+    <string name="notif_progress_body">已处理 %1$d / %2$d · 累计节省 %3$s</string>
+    <string name="notif_progress_body_with_fail">已处理 %1$d / %2$d（失败 %3$d）· 累计节省 %4$s</string>
     <string name="msg_read_failed">无法读取所选图片，原文件可能已被移动或删除。</string>
     <string name="msg_save_failed">保存输出图片失败：%1$s</string>
     <string name="msg_zip_failed">打包批量 ZIP 失败：%1$s</string>

@@ -66,4 +66,30 @@ public class HistoryStoreTest {
         assertEquals(0L, snap.totalFiles);
         assertTrue(snap.entries.isEmpty());
     }
+
+    @Test
+    public void recordsTenThousandEntryBatchAccuratelyWithBoundedEntries() {
+        File storeFile = new File(tmp.getRoot(), "batch_history.json");
+        HistoryStore store = new HistoryStore(storeFile);
+
+        java.util.List<HistoryStore.HistoryEntry> batch = new java.util.ArrayList<>(10000);
+        for (int i = 0; i < 10000; i++) {
+            batch.add(new HistoryStore.HistoryEntry(
+                    1000L + i, "img_" + i + ".png", "PNG", "PNG",
+                    200_000L, 50_000L, 800, 600, 800, 600, 128, 12L,
+                    "content://media/" + i, "Pictures/Atomize/img_" + i + ".png",
+                    new int[]{0xFFE85D04}
+            ));
+        }
+        store.recordBatch(batch);
+
+        HistoryStore.HistorySnapshot snap = store.load();
+        assertEquals(10000L, snap.totalFiles);
+        assertEquals(2_000_000_000L, snap.totalOriginalBytes);
+        assertEquals(500_000_000L, snap.totalCompressedBytes);
+        assertEquals(1_500_000_000L, snap.getTotalSavedBytes());
+        assertEquals(100, snap.entries.size());
+        assertEquals("img_9999.png", snap.entries.get(0).fileName);
+        assertEquals("img_9900.png", snap.entries.get(99).fileName);
+    }
 }

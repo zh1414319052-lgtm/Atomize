@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Pure utilities for image header magic verification (PNG / JPEG / WebP), safe output filename
@@ -30,8 +31,29 @@ public final class PngFormatUtils {
     private static final byte[] PNG_SIGNATURE = new byte[]{
             (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
     };
+    private static final AtomicLong FALLBACK_NAME_SEQ = new AtomicLong(1L);
 
     private PngFormatUtils() {
+    }
+
+    /**
+     * Fast non-I/O format hint from display name or MIME type for lazy large-batch enqueueing.
+     * Actual compression always re-verifies real magic header bytes.
+     */
+    public static SourceFormat guessFormatFromNameOrMime(String displayName, String mimeType) {
+        if (mimeType != null) {
+            String m = mimeType.trim().toLowerCase(Locale.ROOT);
+            if ("image/png".equals(m)) return SourceFormat.PNG;
+            if ("image/jpeg".equals(m) || "image/jpg".equals(m)) return SourceFormat.JPEG;
+            if ("image/webp".equals(m)) return SourceFormat.WEBP;
+        }
+        if (displayName != null) {
+            String lower = displayName.trim().toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".png")) return SourceFormat.PNG;
+            if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return SourceFormat.JPEG;
+            if (lower.endsWith(".webp")) return SourceFormat.WEBP;
+        }
+        return SourceFormat.UNKNOWN;
     }
 
     public static boolean hasPngHeader(byte[] headerBytes, int length) {
@@ -185,13 +207,32 @@ public final class PngFormatUtils {
         if (!existingLowerCaseNames.contains(candidate.toLowerCase(Locale.ROOT))) {
             return candidate;
         }
-        for (int i = 2; i < 10000; i++) {
-            candidate = base + "_atomized_" + i + ext;
-            if (!existingLowerCaseNames.contains(candidate.toLowerCase(Locale.ROOT))) {
-                return candidate;
-            }
+        String baseLower = base.toLowerCase(Locale.ROOT);
+        String prefixLower = baseLower + "_atomized_";
+        if (!existingLowerCaseNames.contains(prefixLower + "2" + ext)) {
+            return base + "_atomized_2" + ext;
         }
-        return base + "_" + System.currentTimeMillis() + ext;
+        // Exponential galloping + binary search: O(log N) even for 100,000+ identical filenames
+        int low = 2;
+        int high = 4;
+        while (high < 1_000_000 && existingLowerCaseNames.contains(prefixLower + high + ext)) {
+            low = high;
+            high = Math.min(1_000_000, high * 2);
+        }
+        if (!existingLowerCaseNames.contains(prefixLower + high + ext)) {
+            int left = low + 1;
+            int right = high;
+            while (left < right) {
+                int mid = left + ((right - left) >>> 1);
+                if (existingLowerCaseNames.contains(prefixLower + mid + ext)) {
+                    left = mid + 1;
+                } else {
+                    right = mid;
+                }
+            }
+            return base + "_atomized_" + left + ext;
+        }
+        return base + "_" + System.currentTimeMillis() + "_" + FALLBACK_NAME_SEQ.getAndIncrement() + ext;
     }
 
     /**
@@ -271,6 +312,28 @@ public final class PngFormatUtils {
             return String.format(loc, kb >= 100.0 ? "%.0f KB" : "%.1f KB", kb);
         }
         double mb = kb / 1024.0;
-        return String.format(loc, "%.2f MB", mb);
+        if (mb < 1024.0) {
+            return String.format(loc, "%.2f MB", mb);
+        }
+        double gb = mb / 1024.0;
+        return String.format(loc, "%.2f GB", gb);
+    }
+
+    /**
+     * Chooses adaptive worker concurrency (1–3) for batch compression based on remaining count,
+     * CPU cores, and JVM max heap so 100,000+ batches speed up safely without risking OOM.
+     */
+    public static int computeBatchWorkerCount(int itemCount, int availableCpus, long maxHeapBytes) {
+        if (itemCount <= 2) {
+            return 1;
+        }
+        long maxHeapMb = maxHeapBytes / (1024L * 1024L);
+        if (availableCpus >= 4 && maxHeapMb >= 256L) {
+            return 3;
+        }
+        if (availableCpus >= 2 && maxHeapMb >= 128L) {
+            return 2;
+        }
+        return 1;
     }
 }

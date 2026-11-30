@@ -56,6 +56,7 @@ import com.wrmndfzzy.atomize.locale.AppLocaleHelper;
 import com.wrmndfzzy.atomize.locale.BaseLocalizedActivity;
 import com.wrmndfzzy.atomize.model.PngTaskItem;
 import com.wrmndfzzy.atomize.storage.PngStorageManager;
+import com.wrmndfzzy.atomize.storage.QueueDatabase;
 import com.wrmndfzzy.atomize.ui.CheckerboardDrawable;
 import com.wrmndfzzy.atomize.ui.CompareImageView;
 import com.wrmndfzzy.atomize.ui.OpticalViewfinderOverlay;
@@ -65,8 +66,11 @@ import com.wrmndfzzy.atomize.ui.TactileSegmentedControl;
 import com.wrmndfzzy.atomize.updates.HaokeUpdateController;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -74,6 +78,7 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
 
     private static final String PREFS_NAME = "atomize_prefs";
     private static final String KEY_CUSTOM_TREE_URI = "custom_tree_uri";
+    private static final String KEY_IMPORT_TREE_URIS = "import_tree_uris";
     private static final String KEY_ASK_FILENAME = "ask_filename_single";
     private static final String KEY_PRESET = "compression_preset";
     private static final String KEY_CUSTOM_MAX_Q = "custom_max_q";
@@ -92,6 +97,7 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
     private static final int BACKDROP_CHECKER = 0;
     private static final int BACKDROP_DARK = 1;
     private static final int BACKDROP_LIGHT = 2;
+    private static final int MAX_DIRECT_SHARE_URIS = 50;
 
     private static final int[] COLOR_OPTIONS = new int[]{32, 64, 128, 256};
     private static final int[] TARGET_KB_PRESETS = new int[]{0, 200, 500, 1024};
@@ -177,12 +183,17 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
 
     private int backdropMode = BACKDROP_CHECKER;
     private long loadedSinglePreviewId = -1L;
+    private long lastSubmittedQueueVersion = -1L;
+    private boolean lastSubmittedLocked = false;
+    private boolean zipPacking = false;
     private boolean resultCardWasVisible = false;
     private boolean customPanelWasVisible = false;
     private boolean toolboxExpanded = false;
     private int customTargetKb = 0; // >0 when active (preset or custom)
     @Nullable
     private String pendingSingleOverrideName = null;
+    private boolean pendingResumeUnfinished = false;
+    private boolean notifPermPromptedThisSession = false;
 
     private final ActivityResultLauncher<String[]> pickImagesLauncher = registerForActivityResult(
             new ActivityResultContracts.OpenMultipleDocuments(),
@@ -220,13 +231,19 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
             }
     );
 
+    private final ActivityResultLauncher<String> notifPermLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> checkLegacyPermissionAndStart(pendingSingleOverrideName, pendingResumeUnfinished)
+    );
+
     private final ActivityResultLauncher<String> legacyWritePermLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
             granted -> {
                 if (Boolean.TRUE.equals(granted)) {
-                    proceedCompressionAfterPermission(pendingSingleOverrideName);
+                    proceedCompressionAfterPermission(pendingSingleOverrideName, pendingResumeUnfinished);
                 } else {
                     pendingSingleOverrideName = null;
+                    pendingResumeUnfinished = false;
                     showSnackbar(getString(R.string.msg_permission_denied));
                 }
             }
@@ -239,6 +256,7 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        session.ensureInitialized(getApplicationContext());
 
         bindViews();
         setupEdgeToEdgeInsets();
@@ -289,6 +307,7 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
 
     @Override
     protected void onDestroy() {
+        queueAdapter.release();
         ioExecutor.shutdownNow();
         super.onDestroy();
     }
@@ -395,10 +414,10 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         progressLinear = findViewById(R.id.progressLinear);
         btnCancelRun = findViewById(R.id.btnCancelRun);
 
-        queueAdapter = new QueueAdapter(new QueueAdapter.Callbacks() {
+        queueAdapter = new QueueAdapter(this, new QueueAdapter.Callbacks() {
             @Override
             public void onRemoveItem(PngTaskItem item) {
-                session.removeItem(item.id);
+                session.removeItem(MainActivity.this, item.id);
             }
 
             @Override
@@ -407,7 +426,20 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
             }
         });
         rvQueue.setLayoutManager(new LinearLayoutManager(this));
+        rvQueue.setHasFixedSize(true);
+        rvQueue.setItemAnimator(null);
         rvQueue.setAdapter(queueAdapter);
+        rvQueue.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
+            @Override
+            public boolean onInterceptTouchEvent(@NonNull RecyclerView rv, @NonNull MotionEvent e) {
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN || e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                    if (rv.canScrollVertically(-1) || rv.canScrollVertically(1)) {
+                        rv.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                }
+                return false;
+            }
+        });
     }
 
     private void setupEdgeToEdgeInsets() {
@@ -434,8 +466,14 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         findViewById(R.id.btnBatchFolder).setOnClickListener(v -> launchImportFolderPicker());
 
         View.OnClickListener clearAction = v -> {
+            if (session.isBusy()) {
+                return;
+            }
             loadedSinglePreviewId = -1L;
+            lastSubmittedQueueVersion = -1L;
             imgSinglePreview.setImageDrawable(null);
+            queueAdapter.clearCache();
+            releaseTrackedImportGrants();
             session.clear(this);
         };
         findViewById(R.id.btnSingleClear).setOnClickListener(clearAction);
@@ -562,25 +600,30 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         });
 
         btnPrimaryAction.setOnClickListener(v -> {
+            if (session.isBusy()) {
+                return;
+            }
             if (session.getItemCount() == 0) {
                 launchImagePicker();
             } else {
-                triggerCompressionStart();
+                triggerCompressionStart(session.hasResumableWork());
             }
         });
 
         btnCancelRun.setOnClickListener(v -> {
             btnCancelRun.setEnabled(false);
             btnCancelRun.setText(R.string.cancelling_text);
-            session.requestCancel();
+            if (session.isImporting()) {
+                session.requestCancelImport();
+            } else {
+                session.requestCancel();
+            }
         });
 
         btnResultCompare.setOnClickListener(v -> {
-            for (PngTaskItem item : session.getItemsSnapshot()) {
-                if (item.status == PngTaskItem.Status.DONE && item.cachedOutputPath != null) {
-                    showCompareDialog(item);
-                    return;
-                }
+            PngTaskItem firstDone = session.getFirstDoneItem();
+            if (firstDone != null && firstDone.canCompare()) {
+                showCompareDialog(firstDone);
             }
         });
 
@@ -588,8 +631,14 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         btnResultShare.setOnClickListener(v -> shareCompletedResults());
 
         btnResultReset.setOnClickListener(v -> {
+            if (session.isBusy()) {
+                return;
+            }
             loadedSinglePreviewId = -1L;
+            lastSubmittedQueueVersion = -1L;
             imgSinglePreview.setImageDrawable(null);
+            queueAdapter.clearCache();
+            releaseTrackedImportGrants();
             session.clear(this);
             launchImagePicker();
         });
@@ -894,32 +943,59 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
     }
 
     private void launchImagePicker() {
-        if (session.isRunning()) {
+        if (session.isBusy()) {
             return;
         }
         pickImagesLauncher.launch(new String[]{"image/png", "image/jpeg", "image/webp", "image/*"});
     }
 
     private void launchImportFolderPicker() {
-        if (session.isRunning()) {
+        if (session.isBusy()) {
             return;
         }
         pickImportFolderLauncher.launch(null);
     }
 
     private void importFromFolderTree(Uri treeUri) {
-        if (session.isRunning()) {
+        if (session.isBusy()) {
             return;
         }
-        showSnackbar(getString(R.string.msg_folder_scanning));
-        ioExecutor.execute(() -> {
-            List<Uri> found = PngStorageManager.scanFolderImageUris(getApplicationContext(), treeUri, 200);
-            if (found.isEmpty()) {
-                runOnUiThread(() -> showSnackbar(getString(R.string.msg_folder_empty)));
-                return;
+        persistReadGrantIfSupported(treeUri);
+        session.startImportFolder(getApplicationContext(), treeUri);
+    }
+
+    private void persistReadGrantIfSupported(@Nullable Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        try {
+            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Set<String> tracked = new HashSet<>(prefs.getStringSet(KEY_IMPORT_TREE_URIS, Collections.emptySet()));
+            if (tracked.add(uri.toString())) {
+                prefs.edit().putStringSet(KEY_IMPORT_TREE_URIS, tracked).apply();
             }
-            runOnUiThread(() -> importSelectedUris(found));
-        });
+        } catch (SecurityException | IllegalArgumentException ignored) {
+            // Some third-party providers do not grant persistable flags; session still works in-process
+        }
+    }
+
+    private void releaseTrackedImportGrants() {
+        Set<String> tracked = prefs.getStringSet(KEY_IMPORT_TREE_URIS, Collections.emptySet());
+        if (tracked == null || tracked.isEmpty()) {
+            return;
+        }
+        String outputTree = prefs.getString(KEY_CUSTOM_TREE_URI, null);
+        for (String raw : new HashSet<>(tracked)) {
+            if (raw == null || raw.equals(outputTree)) {
+                continue;
+            }
+            try {
+                getContentResolver().releasePersistableUriPermission(
+                        Uri.parse(raw), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) {
+            }
+        }
+        prefs.edit().remove(KEY_IMPORT_TREE_URIS).apply();
     }
 
     private void handleIncomingIntent(@Nullable Intent intent) {
@@ -928,24 +1004,29 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         }
         String action = intent.getAction();
         List<Uri> sharedUris = new ArrayList<>();
-        if (Intent.ACTION_SEND.equals(action)) {
-            Uri single = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-            if (single != null) {
-                sharedUris.add(single);
-            }
-        } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-            ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-            if (list != null) {
-                sharedUris.addAll(list);
-            } else if (intent.getClipData() != null) {
-                ClipData cd = intent.getClipData();
-                for (int i = 0; i < cd.getItemCount(); i++) {
-                    Uri u = cd.getItemAt(i).getUri();
-                    if (u != null) {
-                        sharedUris.add(u);
+        try {
+            if (Intent.ACTION_SEND.equals(action)) {
+                Uri single = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (single != null) {
+                    sharedUris.add(single);
+                }
+            } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+                ArrayList<Uri> list = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (list != null) {
+                    sharedUris.addAll(list);
+                } else if (intent.getClipData() != null) {
+                    ClipData cd = intent.getClipData();
+                    for (int i = 0; i < cd.getItemCount(); i++) {
+                        Uri u = cd.getItemAt(i).getUri();
+                        if (u != null) {
+                            sharedUris.add(u);
+                        }
                     }
                 }
             }
+        } catch (RuntimeException ignored) {
+            showSnackbar(getString(R.string.msg_read_failed));
+            return;
         }
         if (!sharedUris.isEmpty()) {
             importSelectedUris(sharedUris);
@@ -954,47 +1035,31 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
     }
 
     private void importSelectedUris(List<Uri> uris) {
-        if (session.isRunning()) {
+        if (session.isBusy() || uris == null || uris.isEmpty()) {
             return;
         }
-        ioExecutor.execute(() -> {
-            List<PngTaskItem> valid = new ArrayList<>();
-            int rejected = 0;
-            for (Uri uri : uris) {
-                PngTaskItem item = PngStorageManager.stageInputUri(getApplicationContext(), uri);
-                if (item != null) {
-                    valid.add(item);
-                } else {
-                    rejected++;
-                }
+        if (uris.size() <= 64) {
+            for (Uri u : uris) {
+                persistReadGrantIfSupported(u);
             }
-            final int rejectedCount = rejected;
-            runOnUiThread(() -> {
-                if (!valid.isEmpty()) {
-                    session.addItems(valid);
-                    if (rejectedCount > 0) {
-                        showSnackbar(getString(R.string.msg_not_png_some, rejectedCount, valid.size()));
-                    }
-                } else if (rejectedCount > 0) {
-                    showSnackbar(getString(R.string.msg_not_png_single));
-                } else {
-                    showSnackbar(getString(R.string.msg_read_failed));
-                }
-            });
-        });
+        }
+        session.startImportUris(getApplicationContext(), uris);
     }
 
-    private void triggerCompressionStart() {
-        List<PngTaskItem> items = session.getItemsSnapshot();
-        if (items.isEmpty()) {
+    private void triggerCompressionStart(boolean resumeUnfinished) {
+        int count = session.getItemCount();
+        if (count == 0) {
             showSnackbar(getString(R.string.msg_select_image_first));
             return;
         }
-        if (items.size() == 1 && switchAskFilename.isChecked()) {
-            showFilenameDialog(items.get(0));
-        } else {
-            checkLegacyPermissionAndStart(null);
+        if (count == 1 && !resumeUnfinished && switchAskFilename.isChecked()) {
+            PngTaskItem only = session.getSingleItem();
+            if (only != null) {
+                showFilenameDialog(only);
+                return;
+            }
         }
+        requestOptionalNotifAndStart(null, resumeUnfinished);
     }
 
     private void showFilenameDialog(PngTaskItem item) {
@@ -1027,29 +1092,55 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
             }
             til.setError(null);
             dialog.dismiss();
-            checkLegacyPermissionAndStart(PngFormatUtils.normalizeOutputFileName(entered, item.originalName, ext));
+            requestOptionalNotifAndStart(
+                    PngFormatUtils.normalizeOutputFileName(entered, item.originalName, ext),
+                    false
+            );
         }));
         dialog.show();
     }
 
-    private void checkLegacyPermissionAndStart(@Nullable String singleOverrideName) {
+    private void requestOptionalNotifAndStart(@Nullable String singleOverrideName, boolean resumeUnfinished) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && session.getItemCount() >= 2
+                && !notifPermPromptedThisSession
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notifPermPromptedThisSession = true;
+            pendingSingleOverrideName = singleOverrideName;
+            pendingResumeUnfinished = resumeUnfinished;
+            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            return;
+        }
+        checkLegacyPermissionAndStart(singleOverrideName, resumeUnfinished);
+    }
+
+    private void checkLegacyPermissionAndStart(@Nullable String singleOverrideName, boolean resumeUnfinished) {
         Uri customTree = getCustomTreeUri();
         if (customTree == null && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     != PackageManager.PERMISSION_GRANTED) {
                 pendingSingleOverrideName = singleOverrideName;
+                pendingResumeUnfinished = resumeUnfinished;
                 showSnackbar(getString(R.string.msg_permission_storage_needed));
                 legacyWritePermLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE);
                 return;
             }
         }
-        proceedCompressionAfterPermission(singleOverrideName);
+        proceedCompressionAfterPermission(singleOverrideName, resumeUnfinished);
     }
 
-    private void proceedCompressionAfterPermission(@Nullable String singleOverrideName) {
+    private void proceedCompressionAfterPermission(@Nullable String singleOverrideName, boolean resumeUnfinished) {
         pendingSingleOverrideName = null;
+        pendingResumeUnfinished = false;
         CompressionConfig config = buildCurrentConfig();
-        session.startCompression(getApplicationContext(), config, singleOverrideName, getCustomTreeUri());
+        session.startCompression(
+                getApplicationContext(),
+                config,
+                singleOverrideName,
+                getCustomTreeUri(),
+                resumeUnfinished
+        );
     }
 
     @Override
@@ -1058,21 +1149,66 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
     }
 
     @Override
+    public void onProgressUpdated() {
+        updateRunningBarOnly();
+        if (session.getItemCount() > 1) {
+            RecyclerView.LayoutManager lm = rvQueue.getLayoutManager();
+            if (lm instanceof LinearLayoutManager) {
+                LinearLayoutManager llm = (LinearLayoutManager) lm;
+                int first = llm.findFirstVisibleItemPosition();
+                int last = llm.findLastVisibleItemPosition();
+                if (first >= 0 && last >= first) {
+                    queueAdapter.refreshVisiblePages(first, last, session.isBusy());
+                }
+            }
+        }
+    }
+
+    @Override
+    public void onImportFinished(CompressionSession.ImportSummary summary) {
+        if (summary == null) {
+            return;
+        }
+        if (summary.cancelled) {
+            showSnackbar(getString(R.string.msg_import_cancelled, summary.addedCount));
+        } else if (summary.hitLimit) {
+            showSnackbar(getString(R.string.msg_import_limit_reached,
+                    CompressionSession.MAX_QUEUE_ITEMS, summary.addedCount));
+        } else if (summary.addedCount > 0) {
+            int skippedTotal = summary.skippedUnsupported + summary.skippedDuplicate;
+            if (skippedTotal > 0) {
+                showSnackbar(getString(R.string.msg_import_dupes_skipped, summary.addedCount, skippedTotal));
+            } else if (summary.fromFolder || summary.addedCount >= 10) {
+                showSnackbar(getString(R.string.msg_import_done_count, summary.addedCount));
+            }
+        } else if (summary.skippedDuplicate > 0 && summary.skippedUnsupported == 0) {
+            showSnackbar(getString(R.string.msg_import_all_duplicate));
+        } else if (summary.fromFolder) {
+            showSnackbar(getString(R.string.msg_folder_empty));
+        } else if (summary.skippedUnsupported > 0) {
+            showSnackbar(getString(R.string.msg_not_png_single));
+        } else {
+            showSnackbar(getString(R.string.msg_read_failed));
+        }
+    }
+
+    @Override
     public void onBatchFinished(CompressionSession.RunSummary summary) {
         // onSessionChanged() already renders final state immediately before onBatchFinished()
         if (summary.cancelled) {
             showSnackbar(getString(R.string.result_cancelled, summary.doneCount));
         } else if (summary.doneCount == 0 && summary.skippedCount > 0 && summary.failedCount == 0) {
-            List<PngTaskItem> items = session.getItemsSnapshot();
-            long bytes = items.isEmpty() ? 0L : items.get(0).originalBytes;
+            PngTaskItem first = session.getSingleItem();
+            long bytes = first != null ? first.originalBytes : session.getTotalOriginalBytes();
             showSnackbar(getString(R.string.result_skipped_larger,
                     PngFormatUtils.formatFileSize(bytes, AppLocaleHelper.getSystemResolvedLocale())));
         } else if (summary.doneCount == 0 && summary.failedCount > 0) {
-            List<PngTaskItem> items = session.getItemsSnapshot();
-            if (!items.isEmpty()) {
-                PngTaskItem first = items.get(0);
+            PngTaskItem first = session.getFirstFailedItem();
+            if (first != null) {
                 if (first.errorCode == NativePngQuant.ERR_QUALITY_TOO_LOW) {
                     showSnackbar(getString(R.string.msg_quality_too_low, buildCurrentConfig().minQuality));
+                } else if (first.errorCode == NativePngQuant.ERR_OOM) {
+                    showSnackbar(getString(R.string.msg_oom_skipped));
                 } else {
                     showSnackbar(getString(R.string.msg_native_failed, first.errorCode,
                             first.errorDetail != null ? first.errorDetail : ""));
@@ -1081,74 +1217,159 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         }
     }
 
-    private void renderSessionState() {
-        List<PngTaskItem> items = session.getItemsSnapshot();
+    private void updateQueueViewportHeight(int itemCount) {
+        float density = getResources().getDisplayMetrics().density;
+        int visibleRows = Math.max(2, Math.min(itemCount, 5));
+        int targetHeightPx = Math.round((visibleRows == 5 ? 312 : visibleRows * 64) * density);
+        ViewGroup.LayoutParams lp = rvQueue.getLayoutParams();
+        if (lp != null && lp.height != targetHeightPx) {
+            lp.height = targetHeightPx;
+            rvQueue.setLayoutParams(lp);
+        }
+    }
+
+    private void updateRunningBarOnly() {
         boolean running = session.isRunning();
+        boolean importing = session.isImporting();
+        if (!running && !importing) {
+            return;
+        }
+        btnPrimaryAction.setVisibility(View.GONE);
+        runningBarContainer.setVisibility(View.VISIBLE);
+
+        if (importing) {
+            int processed = session.getImportProcessedCount();
+            int total = session.getImportTotalCount();
+            if (session.isImportScanningFolder() || total <= 0) {
+                progressLinear.setIndeterminate(true);
+                tvProgressLabel.setText(getString(R.string.progress_import_folder, processed));
+            } else {
+                progressLinear.setIndeterminate(false);
+                int pct = Math.max(0, Math.min(100, (int) ((processed * 100L) / total)));
+                progressLinear.setProgress(pct);
+                tvProgressLabel.setText(getString(R.string.progress_import_uris, processed, total));
+            }
+            boolean cancelling = session.isImportCancelRequested();
+            btnCancelRun.setEnabled(!cancelling);
+            btnCancelRun.setText(cancelling ? R.string.cancelling_text : R.string.cancelText);
+            return;
+        }
+
+        progressLinear.setIndeterminate(false);
+        int total = Math.max(1, session.getLiveTotalCount() > 0 ? session.getLiveTotalCount() : session.getItemCount());
+        int processed = Math.max(0, Math.min(total, session.getLiveProcessedCount()));
+        int pct = session.getLiveSingleItemPercent();
+        int workers = session.getLiveWorkerCount();
+        String currentName = session.getLiveCurrentName();
+        if (total <= 1) {
+            tvProgressLabel.setText(getString(R.string.progress_single, currentName, pct));
+            progressLinear.setProgress(pct);
+        } else if (workers > 1) {
+            tvProgressLabel.setText(getString(R.string.progress_batch_parallel, processed, total, workers, currentName));
+            int overall = (int) ((processed * 100L) / total);
+            progressLinear.setProgress(Math.max(0, Math.min(100, overall)));
+        } else {
+            int displayIdx = Math.min(total, processed + 1);
+            tvProgressLabel.setText(getString(R.string.progress_batch, displayIdx, total, currentName, pct));
+            int overall = (int) ((((long) processed * 100L) + pct) / total);
+            progressLinear.setProgress(Math.max(0, Math.min(100, overall)));
+        }
+        boolean cancelling = session.isCancelRequested();
+        btnCancelRun.setEnabled(!cancelling);
+        btnCancelRun.setText(cancelling ? R.string.cancelling_text : R.string.cancelText);
+    }
+
+    private void renderSessionState() {
+        QueueDatabase.QueueStats stats = session.getStats();
+        int itemCount = stats.totalCount;
+        boolean running = session.isRunning();
+        boolean importing = session.isImporting();
+        boolean busy = running || importing;
         Locale loc = AppLocaleHelper.getSystemResolvedLocale();
         CompressionConfig.OutputFormat selectedOutFmt = getSelectedOutputFormat();
 
         // 1. Stage visibility (empty / single / batch)
-        if (items.isEmpty()) {
+        if (itemCount == 0) {
             emptyStageContainer.setVisibility(View.VISIBLE);
             singleStageContainer.setVisibility(View.GONE);
             batchStageContainer.setVisibility(View.GONE);
             loadedSinglePreviewId = -1L;
-        } else if (items.size() == 1) {
+            lastSubmittedQueueVersion = -1L;
+            findViewById(R.id.btnEmptyFolder).setEnabled(!busy);
+            emptyViewfinderTap.setEnabled(!busy);
+        } else if (itemCount == 1) {
             emptyStageContainer.setVisibility(View.GONE);
             singleStageContainer.setVisibility(View.VISIBLE);
             batchStageContainer.setVisibility(View.GONE);
 
-            PngTaskItem only = items.get(0);
-            tvSingleName.setText(only.originalName);
-            String sizeStr = PngFormatUtils.formatFileSize(only.originalBytes, loc);
-            String targetFmtBadge = selectedOutFmt == CompressionConfig.OutputFormat.PNG ? "PNG" : "WebP";
-            if (only.sourceFormat != PngFormatUtils.SourceFormat.PNG || selectedOutFmt != CompressionConfig.OutputFormat.PNG) {
-                tvSingleMeta.setText(getString(R.string.selected_single_meta_convert,
-                        only.sourceFormat.badge, targetFmtBadge, only.width, only.height, sizeStr));
-            } else {
-                String alphaLabel = getString(only.hasAlpha ? R.string.badge_has_alpha : R.string.badge_opaque);
-                tvSingleMeta.setText(getString(R.string.selected_single_meta, only.width, only.height, sizeStr, alphaLabel));
-            }
+            PngTaskItem only = session.getSingleItem();
+            if (only != null) {
+                tvSingleName.setText(only.originalName);
+                String sizeStr = PngFormatUtils.formatFileSize(only.originalBytes, loc);
+                String targetFmtBadge = selectedOutFmt == CompressionConfig.OutputFormat.PNG ? "PNG" : "WebP";
+                if (!only.metadataLoaded || only.width <= 0 || only.height <= 0) {
+                    tvSingleMeta.setText(only.sourceFormat.badge + " | " + sizeStr);
+                } else if (only.sourceFormat != PngFormatUtils.SourceFormat.PNG || selectedOutFmt != CompressionConfig.OutputFormat.PNG) {
+                    tvSingleMeta.setText(getString(R.string.selected_single_meta_convert,
+                            only.sourceFormat.badge, targetFmtBadge, only.width, only.height, sizeStr));
+                } else {
+                    String alphaLabel = getString(only.hasAlpha ? R.string.badge_has_alpha : R.string.badge_opaque);
+                    tvSingleMeta.setText(getString(R.string.selected_single_meta, only.width, only.height, sizeStr, alphaLabel));
+                }
 
-            int dotColor = ContextCompat.getColor(this,
-                    only.hasAlpha ? R.color.atom_success : R.color.atom_text_muted);
-            ViewCompat.setBackgroundTintList(viewAlphaDot, ColorStateList.valueOf(dotColor));
+                int dotColor = ContextCompat.getColor(this,
+                        only.hasAlpha ? R.color.atom_success : R.color.atom_text_muted);
+                ViewCompat.setBackgroundTintList(viewAlphaDot, ColorStateList.valueOf(dotColor));
 
-            if (loadedSinglePreviewId != only.id) {
-                loadedSinglePreviewId = only.id;
-                final long targetId = only.id;
-                final String path = only.cachedInputPath;
-                ioExecutor.execute(() -> {
-                    Bitmap bmp = PngStorageManager.decodePreviewBitmap(path, 1080, 720);
-                    runOnUiThread(() -> {
-                        if (loadedSinglePreviewId == targetId && bmp != null) {
-                            imgSinglePreview.setImageBitmap(bmp);
-                        }
+                if (loadedSinglePreviewId != only.id) {
+                    loadedSinglePreviewId = only.id;
+                    final long targetId = only.id;
+                    final String path = only.cachedInputPath;
+                    final Uri uri = only.sourceUri;
+                    ioExecutor.execute(() -> {
+                        Bitmap bmp = PngStorageManager.decodePreviewBitmap(getApplicationContext(), path, uri, 1080, 720);
+                        runOnUiThread(() -> {
+                            if (loadedSinglePreviewId == targetId && bmp != null) {
+                                imgSinglePreview.setImageBitmap(bmp);
+                            }
+                        });
                     });
-                });
+                }
             }
-            findViewById(R.id.btnSingleAddMore).setEnabled(!running);
-            findViewById(R.id.btnSingleClear).setEnabled(!running);
+            findViewById(R.id.btnSingleAddMore).setEnabled(!busy);
+            findViewById(R.id.btnSingleClear).setEnabled(!busy);
         } else {
             emptyStageContainer.setVisibility(View.GONE);
             singleStageContainer.setVisibility(View.GONE);
             batchStageContainer.setVisibility(View.VISIBLE);
 
-            long totalBytes = 0L;
-            for (PngTaskItem item : items) {
-                totalBytes += item.originalBytes;
+            String totalSizeLabel = PngFormatUtils.formatFileSize(stats.totalOriginalBytes, loc);
+            if (session.hasResumableWork()) {
+                tvBatchSummary.setText(getString(R.string.selected_batch_summary_resumable,
+                        itemCount, stats.doneCount, totalSizeLabel));
+            } else {
+                tvBatchSummary.setText(getString(R.string.selected_batch_summary,
+                        itemCount, totalSizeLabel));
             }
-            tvBatchSummary.setText(getString(R.string.selected_batch_summary,
-                    items.size(), PngFormatUtils.formatFileSize(totalBytes, loc)));
-            queueAdapter.submit(items, running);
-            findViewById(R.id.btnBatchFolder).setEnabled(!running);
-            findViewById(R.id.btnBatchAddMore).setEnabled(!running);
-            findViewById(R.id.btnBatchClear).setEnabled(!running);
+            updateQueueViewportHeight(itemCount);
+
+            long ver = session.getQueueVersion();
+            if (ver != lastSubmittedQueueVersion) {
+                lastSubmittedQueueVersion = ver;
+                lastSubmittedLocked = busy;
+                queueAdapter.updateVirtualList(itemCount, busy, true);
+            } else if (lastSubmittedLocked != busy) {
+                lastSubmittedLocked = busy;
+                queueAdapter.setLocked(busy);
+            }
+            findViewById(R.id.btnBatchFolder).setEnabled(!busy);
+            findViewById(R.id.btnBatchAddMore).setEnabled(!busy);
+            findViewById(R.id.btnBatchClear).setEnabled(!busy);
         }
 
         // 2. Result summary & palette telemetry card
         CompressionSession.RunSummary summary = session.getLastSummary();
-        boolean showResult = (!running && summary != null);
+        boolean showResult = (!busy && summary != null);
         if (showResult) {
             boolean newlyShown = !resultCardWasVisible;
             resultCardWasVisible = true;
@@ -1169,10 +1390,12 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                 cardResult.setTranslationY(0f);
             }
 
+            boolean resumable = session.hasResumableWork();
             if (summary.doneCount > 0) {
-                int successColor = ContextCompat.getColor(this, R.color.atom_success);
-                cardResult.setStrokeColor(successColor);
-                tvResultTitle.setTextColor(successColor);
+                int headerColor = ContextCompat.getColor(this,
+                        resumable ? R.color.atom_accent : R.color.atom_success);
+                cardResult.setStrokeColor(headerColor);
+                tvResultTitle.setTextColor(headerColor);
 
                 String origStr = PngFormatUtils.formatFileSize(summary.totalOriginalBytes, loc);
                 String compStr = PngFormatUtils.formatFileSize(summary.totalCompressedBytes, loc);
@@ -1180,19 +1403,12 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                 String savedStr = PngFormatUtils.formatFileSize(savedBytes, loc);
                 double pct = PngFormatUtils.calculateSavingsPercent(summary.totalOriginalBytes, summary.totalCompressedBytes);
 
-                PngTaskItem firstDone = null;
-                for (PngTaskItem it : items) {
-                    if (it.status == PngTaskItem.Status.DONE) {
-                        firstDone = it;
-                        break;
-                    }
-                }
+                PngTaskItem firstDone = session.getFirstDoneItem();
 
                 if (summary.totalCount == 1 && firstDone != null) {
                     tvResultTitle.setText(R.string.result_card_title);
                     tvResultSavings.setText(getString(R.string.result_saved_bytes, origStr, compStr, savedStr, pct));
 
-                    // Show genuine quantized palette swatch bar + Braun technical telemetry
                     resultSwatchBar.setSwatchColors(firstDone.topSwatchColors);
                     StringBuilder tele = new StringBuilder();
                     if (firstDone.outputFormat == CompressionConfig.OutputFormat.PNG && firstDone.actualColorCount > 0) {
@@ -1217,15 +1433,21 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                     }
                     tvResultDetail.setText(savedLine);
                 } else {
-                    tvResultTitle.setText(getString(R.string.result_card_batch_title, summary.doneCount));
+                    tvResultTitle.setText(getString(
+                            resumable ? R.string.result_card_paused_title : R.string.result_card_batch_title,
+                            summary.doneCount));
                     tvResultSavings.setText(getString(R.string.result_batch_totals, origStr, compStr, savedStr, pct));
                     if (firstDone != null && firstDone.topSwatchColors != null && firstDone.topSwatchColors.length > 0) {
                         resultSwatchBar.setSwatchColors(firstDone.topSwatchColors);
                     } else {
                         resultSwatchBar.setVisibility(View.GONE);
                     }
-                    tvResultTelemetry.setText(summary.totalDurationMs + " ms");
-                    tvResultTelemetry.setVisibility(View.VISIBLE);
+                    if (summary.totalDurationMs > 1L) {
+                        tvResultTelemetry.setText(summary.totalDurationMs + " ms");
+                        tvResultTelemetry.setVisibility(View.VISIBLE);
+                    } else {
+                        tvResultTelemetry.setVisibility(View.GONE);
+                    }
 
                     String breakdown = getString(R.string.result_batch_extra,
                             summary.doneCount, summary.skippedCount, summary.failedCount);
@@ -1240,11 +1462,14 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                     tvResultDetail.setText(detail);
                 }
 
-                boolean hasComparable = firstDone != null && firstDone.cachedOutputPath != null;
+                boolean hasComparable = firstDone != null && firstDone.canCompare();
                 tvResultSavings.setVisibility(View.VISIBLE);
                 btnResultCompare.setVisibility(hasComparable ? View.VISIBLE : View.GONE);
-                btnResultZipShare.setVisibility(summary.doneCount >= 2 ? View.VISIBLE : View.GONE);
+                btnResultZipShare.setVisibility(
+                        summary.doneCount >= 2 && summary.doneCount <= PngStorageManager.MAX_ZIP_ITEMS
+                                ? View.VISIBLE : View.GONE);
                 btnResultShare.setVisibility(View.VISIBLE);
+                btnResultReset.setVisibility(resumable ? View.GONE : View.VISIBLE);
             } else if (summary.cancelled) {
                 int warnColor = ContextCompat.getColor(this, R.color.atom_warning);
                 cardResult.setStrokeColor(warnColor);
@@ -1257,6 +1482,7 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                 btnResultCompare.setVisibility(View.GONE);
                 btnResultZipShare.setVisibility(View.GONE);
                 btnResultShare.setVisibility(View.GONE);
+                btnResultReset.setVisibility(View.VISIBLE);
             } else if (summary.skippedCount > 0 && summary.failedCount == 0) {
                 int warnColor = ContextCompat.getColor(this, R.color.atom_warning);
                 cardResult.setStrokeColor(warnColor);
@@ -1265,12 +1491,14 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                 tvResultSavings.setVisibility(View.GONE);
                 resultSwatchBar.setVisibility(View.GONE);
                 tvResultTelemetry.setVisibility(View.GONE);
-                long bytes = items.isEmpty() ? 0L : items.get(0).originalBytes;
+                PngTaskItem first = session.getSingleItem();
+                long bytes = first != null ? first.originalBytes : stats.totalOriginalBytes;
                 tvResultDetail.setText(getString(R.string.result_skipped_larger,
                         PngFormatUtils.formatFileSize(bytes, loc)));
                 btnResultCompare.setVisibility(View.GONE);
                 btnResultZipShare.setVisibility(View.GONE);
                 btnResultShare.setVisibility(View.GONE);
+                btnResultReset.setVisibility(View.VISIBLE);
             } else {
                 int errColor = ContextCompat.getColor(this, R.color.atom_error);
                 cardResult.setStrokeColor(errColor);
@@ -1280,10 +1508,12 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                 resultSwatchBar.setVisibility(View.GONE);
                 tvResultTelemetry.setVisibility(View.GONE);
                 String reason = "";
-                if (!items.isEmpty()) {
-                    PngTaskItem first = items.get(0);
+                PngTaskItem first = session.getFirstFailedItem();
+                if (first != null) {
                     if (first.errorCode == NativePngQuant.ERR_QUALITY_TOO_LOW) {
                         reason = getString(R.string.msg_quality_too_low, buildCurrentConfig().minQuality);
+                    } else if (first.errorCode == NativePngQuant.ERR_OOM) {
+                        reason = getString(R.string.msg_oom_skipped);
                     } else {
                         reason = getString(R.string.msg_native_failed, first.errorCode,
                                 first.errorDetail != null ? first.errorDetail : "");
@@ -1293,6 +1523,7 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                 btnResultCompare.setVisibility(View.GONE);
                 btnResultZipShare.setVisibility(View.GONE);
                 btnResultShare.setVisibility(View.GONE);
+                btnResultReset.setVisibility(View.VISIBLE);
             }
         } else {
             resultCardWasVisible = false;
@@ -1302,41 +1533,27 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
             cardResult.setVisibility(View.GONE);
         }
 
-        // 3. Controls enabled state while running
-        setControlsEnabled(!running);
+        // 3. Controls enabled state while running/importing
+        setControlsEnabled(!busy);
 
-        // 4. Bottom primary action vs running progress bar
-        if (running) {
-            btnPrimaryAction.setVisibility(View.GONE);
-            runningBarContainer.setVisibility(View.VISIBLE);
-
-            int idx = Math.max(0, Math.min(items.size() - 1, session.getCurrentIndex()));
-            int pct = session.getCurrentItemPercent();
-            String currentName = items.isEmpty() ? "" : items.get(idx).originalName;
-            if (items.size() <= 1) {
-                tvProgressLabel.setText(getString(R.string.progress_single, currentName, pct));
-                progressLinear.setProgress(pct);
-            } else {
-                tvProgressLabel.setText(getString(R.string.progress_batch, idx + 1, items.size(), currentName, pct));
-                int overall = ((idx * 100) + pct) / items.size();
-                progressLinear.setProgress(overall);
-            }
-            boolean cancelling = session.isCancelRequested();
-            btnCancelRun.setEnabled(!cancelling);
-            btnCancelRun.setText(cancelling ? R.string.cancelling_text : R.string.cancelText);
+        // 4. Bottom primary action vs running/importing progress bar
+        if (busy) {
+            updateRunningBarOnly();
         } else {
             runningBarContainer.setVisibility(View.GONE);
             btnPrimaryAction.setVisibility(View.VISIBLE);
-            if (items.isEmpty()) {
+            if (itemCount == 0) {
                 btnPrimaryAction.setText(R.string.select_photo);
-            } else if (items.size() == 1) {
+            } else if (session.hasResumableWork()) {
+                btnPrimaryAction.setText(getString(R.string.atomize_resume_cta, session.getRemainingCount()));
+            } else if (itemCount == 1) {
                 if (selectedOutFmt == CompressionConfig.OutputFormat.PNG) {
                     btnPrimaryAction.setText(R.string.atomize_single_cta_png);
                 } else {
                     btnPrimaryAction.setText(R.string.atomize_single_cta_webp);
                 }
             } else {
-                btnPrimaryAction.setText(getString(R.string.atomize_batch_cta, items.size()));
+                btnPrimaryAction.setText(getString(R.string.atomize_batch_cta, itemCount));
             }
         }
     }
@@ -1374,7 +1591,7 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
     }
 
     private void showCompareDialog(PngTaskItem item) {
-        if (item.cachedOutputPath == null) {
+        if (!item.canCompare()) {
             return;
         }
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_compare, null);
@@ -1411,9 +1628,11 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
         dialog.show();
 
         ioExecutor.execute(() -> {
-            // Higher resolution decode so 5x pinch loupe stays razor sharp
-            Bitmap before = PngStorageManager.decodePreviewBitmap(item.cachedInputPath, 2048, 2048);
-            Bitmap after = PngStorageManager.decodePreviewBitmap(item.cachedOutputPath, 2048, 2048);
+            // Higher resolution decode so 5x pinch loupe stays razor sharp; falls back to content URIs on large batches
+            Bitmap before = PngStorageManager.decodePreviewBitmap(
+                    getApplicationContext(), item.cachedInputPath, item.sourceUri, 2048, 2048);
+            Bitmap after = PngStorageManager.decodePreviewBitmap(
+                    getApplicationContext(), item.cachedOutputPath, item.savedUri, 2048, 2048);
             runOnUiThread(() -> {
                 if (dialog.isShowing()) {
                     compareView.setBitmaps(before, after, item.trimmedNormalizedRect);
@@ -1423,11 +1642,30 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
     }
 
     private void shareBatchAsZip() {
-        List<PngTaskItem> snapshot = session.getItemsSnapshot();
+        if (zipPacking) {
+            return;
+        }
+        int doneCount = session.getStats().doneCount;
+        if (doneCount == 0) {
+            return;
+        }
+        if (doneCount > PngStorageManager.MAX_ZIP_ITEMS) {
+            showSnackbar(getString(R.string.msg_zip_too_many, doneCount, PngStorageManager.MAX_ZIP_ITEMS));
+            return;
+        }
+        zipPacking = true;
+        btnResultZipShare.setEnabled(false);
+        showSnackbar(getString(R.string.msg_zip_packing, doneCount));
         ioExecutor.execute(() -> {
             try {
-                Uri zipUri = PngStorageManager.createBatchZipShareUri(getApplicationContext(), snapshot);
+                List<PngTaskItem> doneItems = session.queryDoneItems(
+                        getApplicationContext(),
+                        PngStorageManager.MAX_ZIP_ITEMS
+                );
+                Uri zipUri = PngStorageManager.createBatchZipShareUri(getApplicationContext(), doneItems, null, null);
                 runOnUiThread(() -> {
+                    zipPacking = false;
+                    btnResultZipShare.setEnabled(true);
                     if (zipUri == null) {
                         showSnackbar(getString(R.string.msg_share_no_app));
                         return;
@@ -1443,46 +1681,73 @@ public class MainActivity extends BaseLocalizedActivity implements CompressionSe
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> showSnackbar(getString(R.string.msg_zip_failed,
-                        e.getMessage() != null ? e.getMessage() : "")));
+                runOnUiThread(() -> {
+                    zipPacking = false;
+                    btnResultZipShare.setEnabled(true);
+                    showSnackbar(getString(R.string.msg_zip_failed,
+                            e.getMessage() != null ? e.getMessage() : ""));
+                });
             }
         });
     }
 
     private void shareCompletedResults() {
-        ArrayList<Uri> uris = new ArrayList<>();
-        boolean anyWebp = false;
-        boolean anyPng = false;
-        for (PngTaskItem item : session.getItemsSnapshot()) {
-            if (item.status == PngTaskItem.Status.DONE) {
-                Uri shareUri = PngStorageManager.getShareableUri(this, item);
+        int doneCount = session.getStats().doneCount;
+        if (doneCount == 0) {
+            return;
+        }
+        if (doneCount > PngStorageManager.MAX_ZIP_ITEMS) {
+            showSnackbar(getString(R.string.msg_share_saved_in_folder, doneCount));
+            return;
+        }
+        if (doneCount > MAX_DIRECT_SHARE_URIS) {
+            Snackbar.make(rootContainer, getString(R.string.msg_share_too_many_use_zip, doneCount), Snackbar.LENGTH_LONG)
+                    .setAnchorView(R.id.bottomActionBar)
+                    .setAction(R.string.action_share_zip, v -> shareBatchAsZip())
+                    .show();
+            return;
+        }
+        ioExecutor.execute(() -> {
+            List<PngTaskItem> doneItems = session.queryDoneItems(getApplicationContext(), MAX_DIRECT_SHARE_URIS);
+            ArrayList<Uri> uris = new ArrayList<>();
+            boolean anyWebp = false;
+            boolean anyPng = false;
+            for (PngTaskItem item : doneItems) {
+                Uri shareUri = PngStorageManager.getShareableUri(getApplicationContext(), item);
                 if (shareUri != null) {
                     uris.add(shareUri);
                     if (item.outputFormat == CompressionConfig.OutputFormat.PNG) anyPng = true;
                     else anyWebp = true;
                 }
             }
-        }
-        if (uris.isEmpty()) {
-            return;
-        }
-        String mime = (anyPng && anyWebp) ? "image/*" : (anyWebp ? "image/webp" : "image/png");
-        Intent shareIntent;
-        if (uris.size() == 1) {
-            shareIntent = new Intent(Intent.ACTION_SEND);
-            shareIntent.setType(mime);
-            shareIntent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
-        } else {
-            shareIntent = new Intent(Intent.ACTION_SEND_MULTIPLE);
-            shareIntent.setType(mime);
-            shareIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
-        }
-        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try {
-            startActivity(Intent.createChooser(shareIntent, getString(R.string.msg_share_chooser_title)));
-        } catch (Exception e) {
-            showSnackbar(getString(R.string.msg_share_no_app));
-        }
+            final String mime = (anyPng && anyWebp) ? "image/*" : (anyWebp ? "image/webp" : "image/png");
+            runOnUiThread(() -> {
+                if (uris.isEmpty()) {
+                    showSnackbar(getString(R.string.msg_share_no_app));
+                    return;
+                }
+                Intent shareIntent;
+                if (uris.size() == 1) {
+                    shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType(mime);
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                } else {
+                    shareIntent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                    shareIntent.setType(mime);
+                    shareIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                }
+                shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    startActivity(Intent.createChooser(shareIntent, getString(R.string.msg_share_chooser_title)));
+                } catch (RuntimeException e) {
+                    // Defends against Binder TransactionTooLargeException on OEM devices with tight IPC limits
+                    Snackbar.make(rootContainer, getString(R.string.msg_share_too_many_use_zip, doneCount), Snackbar.LENGTH_LONG)
+                            .setAnchorView(R.id.bottomActionBar)
+                            .setAction(R.string.action_share_zip, v -> shareBatchAsZip())
+                            .show();
+                }
+            });
+        });
     }
 
     private void showSnackbar(String message) {

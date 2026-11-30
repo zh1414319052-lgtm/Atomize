@@ -175,6 +175,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
+                        android:fadingEdgeLength="16dp"
+                        android:requiresFadingEdge="horizontal"
                         android:scrollbars="none">
 
                         <LinearLayout
@@ -188,12 +190,13 @@
                                 style="@style/Widget.Atomize.BraunOutlineButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
-                                android:layout_marginEnd="8dp"
+                                android:layout_marginEnd="6dp"
+                                android:paddingHorizontal="10dp"
                                 android:text="@string/action_compare"
                                 android:textColor="@color/atom_accent"
                                 app:icon="@drawable/ic_compare"
-                                app:iconPadding="6dp"
-                                app:iconSize="16dp"
+                                app:iconPadding="5dp"
+                                app:iconSize="15dp"
                                 app:iconTint="@color/atom_accent"
                                 app:strokeColor="@color/atom_accent" />
 
@@ -202,12 +205,13 @@
                                 style="@style/Widget.Atomize.BraunOutlineButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
-                                android:layout_marginEnd="8dp"
+                                android:layout_marginEnd="6dp"
+                                android:paddingHorizontal="10dp"
                                 android:text="@string/action_share_zip"
                                 android:visibility="gone"
                                 app:icon="@drawable/ic_zip"
-                                app:iconPadding="6dp"
-                                app:iconSize="16dp"
+                                app:iconPadding="5dp"
+                                app:iconSize="15dp"
                                 app:iconTint="@color/atom_text_primary" />
 
                             <com.google.android.material.button.MaterialButton
@@ -215,11 +219,12 @@
                                 style="@style/Widget.Atomize.BraunOutlineButton"
                                 android:layout_width="wrap_content"
                                 android:layout_height="36dp"
-                                android:layout_marginEnd="8dp"
+                                android:layout_marginEnd="6dp"
+                                android:paddingHorizontal="10dp"
                                 android:text="@string/action_share"
                                 app:icon="@drawable/ic_share"
-                                app:iconPadding="6dp"
-                                app:iconSize="16dp"
+                                app:iconPadding="5dp"
+                                app:iconSize="15dp"
                                 app:iconTint="@color/atom_text_primary" />
 
                             <com.google.android.material.button.MaterialButton
@@ -551,9 +556,12 @@
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/rvQueue"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
+                            android:layout_height="264dp"
                             android:layout_marginTop="4dp"
-                            android:nestedScrollingEnabled="false" />
+                            android:fadeScrollbars="false"
+                            android:nestedScrollingEnabled="true"
+                            android:scrollbarStyle="outsideOverlay"
+                            android:scrollbars="vertical" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -1200,7 +1208,7 @@
                         android:id="@+id/tvProgressLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:ellipsize="middle"
+                        android:ellipsize="end"
                         android:fontFeatureSettings="tnum"
                         android:singleLine="true"
                         android:textColor="@color/atom_text_primary"

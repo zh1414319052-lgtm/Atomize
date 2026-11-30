@@ -24,40 +24,42 @@ public final class PngTaskItem {
     public final long id;
     public final Uri sourceUri;
     public final String originalName;
-    public final PngFormatUtils.SourceFormat sourceFormat;
-    public final long originalBytes;
-    public final int width;
-    public final int height;
-    public final boolean hasAlpha;
-    public final String cachedInputPath;
+    public volatile PngFormatUtils.SourceFormat sourceFormat;
+    public volatile long originalBytes;
+    public volatile int width;
+    public volatile int height;
+    public volatile boolean hasAlpha;
+    public volatile boolean metadataLoaded;
+    @Nullable
+    public volatile String cachedInputPath;
 
-    public Status status = Status.PENDING;
-    public int progress = 0;
-    public long compressedBytes = 0;
-    public int outputWidth = 0;
-    public int outputHeight = 0;
+    public volatile Status status = Status.PENDING;
+    public volatile int progress = 0;
+    public volatile long compressedBytes = 0;
+    public volatile int outputWidth = 0;
+    public volatile int outputHeight = 0;
     /** Normalized [left, top, right, bottom] inside original bounds when transparent margins were trimmed */
     @Nullable
-    public float[] trimmedNormalizedRect;
-    public int actualColorCount = 0;
-    public int quantizationQuality = 0;
+    public volatile float[] trimmedNormalizedRect;
+    public volatile int actualColorCount = 0;
+    public volatile int quantizationQuality = 0;
     @Nullable
-    public int[] topSwatchColors;
-    public long durationMs = 0;
-    public boolean targetUnreachable = false;
-    public CompressionConfig.OutputFormat outputFormat = CompressionConfig.OutputFormat.PNG;
+    public volatile int[] topSwatchColors;
+    public volatile long durationMs = 0;
+    public volatile boolean targetUnreachable = false;
+    public volatile CompressionConfig.OutputFormat outputFormat = CompressionConfig.OutputFormat.PNG;
 
     @Nullable
-    public String cachedOutputPath;
+    public volatile String cachedOutputPath;
     @Nullable
-    public Uri savedUri;
+    public volatile Uri savedUri;
     @Nullable
-    public String savedDisplayName;
+    public volatile String savedDisplayName;
     @Nullable
-    public String savedLocationLabel;
-    public int errorCode = 0;
+    public volatile String savedLocationLabel;
+    public volatile int errorCode = 0;
     @Nullable
-    public String errorDetail;
+    public volatile String errorDetail;
 
     public PngTaskItem(
             long id,
@@ -68,19 +70,64 @@ public final class PngTaskItem {
             int width,
             int height,
             boolean hasAlpha,
-            String cachedInputPath
+            @Nullable String cachedInputPath
+    ) {
+        this(id, sourceUri, originalName, sourceFormat, originalBytes, width, height, hasAlpha, cachedInputPath, width > 0 && height > 0);
+    }
+
+    private PngTaskItem(
+            long id,
+            Uri sourceUri,
+            String originalName,
+            PngFormatUtils.SourceFormat sourceFormat,
+            long originalBytes,
+            int width,
+            int height,
+            boolean hasAlpha,
+            @Nullable String cachedInputPath,
+            boolean metadataLoaded
     ) {
         this.id = id;
         this.sourceUri = sourceUri;
         this.originalName = originalName;
         this.sourceFormat = sourceFormat != null ? sourceFormat : PngFormatUtils.SourceFormat.PNG;
-        this.originalBytes = originalBytes;
-        this.width = width;
-        this.height = height;
+        this.originalBytes = Math.max(0L, originalBytes);
+        this.width = Math.max(0, width);
+        this.height = Math.max(0, height);
         this.hasAlpha = hasAlpha;
         this.cachedInputPath = cachedInputPath;
-        this.outputWidth = width;
-        this.outputHeight = height;
+        this.metadataLoaded = metadataLoaded;
+        this.outputWidth = this.width;
+        this.outputHeight = this.height;
+    }
+
+    /**
+     * Creates a lightweight queue item without copying full image bytes into private cache.
+     * Exact header magic, pixel dimensions, and alpha are resolved on demand when previewed or compressed.
+     */
+    public static PngTaskItem createLazy(
+            long id,
+            Uri sourceUri,
+            String originalName,
+            PngFormatUtils.SourceFormat guessedFormat,
+            long estimatedBytes
+    ) {
+        return new PngTaskItem(
+                id,
+                sourceUri,
+                originalName,
+                guessedFormat != null ? guessedFormat : PngFormatUtils.SourceFormat.UNKNOWN,
+                Math.max(0L, estimatedBytes),
+                0,
+                0,
+                false,
+                null,
+                false
+        );
+    }
+
+    public boolean canCompare() {
+        return status == Status.DONE && (cachedOutputPath != null || savedUri != null);
     }
 
     public void resetForRun() {
